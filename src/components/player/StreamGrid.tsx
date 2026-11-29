@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { StreamPlayer, type StreamData } from "./StreamPlayer";
 import { ChatBox } from "./ChatBox";
@@ -101,6 +101,22 @@ function getColumnsForCount(n: number): number {
   return Math.ceil(Math.sqrt(n));
 }
 
+// Phones get at most two columns that scroll vertically; a desktop-style
+// sqrt grid at 390px leaves cells too small to read or tap.
+const NARROW_QUERY = "(max-width: 767px)";
+function subscribeNarrow(onChange: () => void) {
+  const mq = window.matchMedia(NARROW_QUERY);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+function useNarrowViewport(): boolean {
+  return useSyncExternalStore(
+    subscribeNarrow,
+    () => window.matchMedia(NARROW_QUERY).matches,
+    () => false,
+  );
+}
+
 function chunkIntoRows<T>(items: Array<T>, cols: number): Array<Array<T>> {
   const rows: Array<Array<T>> = [];
   for (let i = 0; i < items.length; i += cols) {
@@ -125,6 +141,7 @@ export function StreamGrid({
   forceMountIds,
   onRetryStream,
   onStartTour,
+  loading = false,
 }: {
   streams: Array<StreamData>;
   gridSize?: "auto" | number;
@@ -146,10 +163,13 @@ export function StreamGrid({
   onRetryStream?: (id: string) => void;
   /** opens the onboarding tour from the empty state */
   onStartTour?: () => void;
+  /** a shared list or link is still resolving: show progress, not the empty state */
+  loading?: boolean;
 }) {
   const [kickRemountKey, setKickRemountKey] = useState(0);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [manuallyUnmuted, setManuallyUnmuted] = useState<Set<string>>(new Set());
+  const narrow = useNarrowViewport();
 
   useEffect(() => {
     // Ensure there is always a focused stream if streams exist
@@ -171,11 +191,21 @@ export function StreamGrid({
     }
   }
 
-  const cols = getColumnsForCount(cells.length);
+  const cols = narrow
+    ? Math.min(cells.length <= 2 ? 1 : 2, Math.max(cells.length, 1))
+    : getColumnsForCount(cells.length);
   const rows = chunkIntoRows(cells, cols);
   const laidOut = rows.flatMap(row => 
     row.map(cell => ({ ...cell, rowSize: row.length }))
   );
+
+  const isOfflineStream = (stream: StreamData) =>
+    (!stream.type || stream.type === "stream") &&
+    stream.platform !== "custom" &&
+    liveMap !== undefined &&
+    liveMap[stream.id] === false &&
+    !forceMountIds?.[stream.id];
+  const offlineStreams = streams.filter(isOfflineStream);
 
   const handleRemove = (id: string, type: "stream" | "chat") => {
     const removed = streams.find((s) => s.id === id && s.type === type);
@@ -205,6 +235,22 @@ export function StreamGrid({
     });
   };
 
+  if (streams.length === 0 && gridSize === "auto" && loading) {
+    return (
+      <div className="w-full h-full bg-[#0a0a0a] p-2 flex items-center justify-center relative">
+        <output className="contents">
+        <Empty className="p-8 max-w-md w-full mx-4">
+          <EmptyMedia>
+            <HugeiconsIcon icon={GridIcon} className="w-12 h-12 text-zinc-500 motion-safe:animate-pulse" />
+          </EmptyMedia>
+          <EmptyTitle>Loading streams…</EmptyTitle>
+          <EmptyDescription>Setting up the shared layout.</EmptyDescription>
+        </Empty>
+        </output>
+      </div>
+    );
+  }
+
   if (streams.length === 0 && gridSize === "auto") {
     return (
       <div className="w-full h-full bg-[#0a0a0a] p-2 flex items-center justify-center relative">
@@ -231,14 +277,30 @@ export function StreamGrid({
   }
 
   return (
-    <div className="w-full h-full flex overflow-hidden bg-black relative">
-      <div className="flex-1 relative overflow-hidden flex items-center justify-center p-1">
+    <div className="w-full h-full flex flex-col overflow-hidden bg-black relative">
+      {offlineStreams.length >= 2 && (
+        <output className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-400">
+          <span>{offlineStreams.length} of {streams.length} streams are offline</span>
+          <button
+            type="button"
+            onClick={() => offlineStreams.forEach((s) => handleRemove(s.id, "stream"))}
+            className="min-h-8 rounded-md border border-zinc-700 px-3 text-zinc-200 transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            Remove offline streams
+          </button>
+        </output>
+      )}
+      <div className={`flex-1 relative p-1 ${narrow ? "overflow-y-auto" : "overflow-hidden flex items-center justify-center"}`}>
         
         {/* Flat Grid Container */}
-        <div className="absolute inset-1 flex flex-wrap content-stretch gap-1">
+        <div className={narrow ? "flex flex-wrap gap-1" : "absolute inset-1 flex flex-wrap content-stretch gap-1"}>
           <AnimatePresence mode="popLayout">
             {laidOut.map(({ stream, gridIndex, rowSize }) => {
-              const style = { flexBasis: `calc(${100 / rowSize}% - 4px)` }; 
+              // On phones cells keep a 16:9 shape and the grid scrolls; on
+              // wider screens rows stretch to fill the available height.
+              const style: React.CSSProperties = narrow
+                ? { flexBasis: `calc(${100 / rowSize}% - 4px)`, aspectRatio: "16 / 9", minHeight: stream && isOfflineStream(stream) ? 120 : undefined }
+                : { flexBasis: `calc(${100 / rowSize}% - 4px)` };
               
               const reactKey = stream ? `${stream.id}-${stream.type || 'stream'}` : `empty-${gridIndex}`;
 
@@ -306,11 +368,7 @@ export function StreamGrid({
 
               const isFocused = stream.id === focusedId;
               const isMuted = globalMuted || (!isFocused && !manuallyUnmuted.has(stream.id));
-              const isKnownOffline =
-                stream.platform !== "custom" &&
-                liveMap !== undefined &&
-                liveMap[stream.id] === false &&
-                !forceMountIds?.[stream.id];
+              const isKnownOffline = isOfflineStream(stream);
 
               if (isKnownOffline) {
                 return (
@@ -318,12 +376,12 @@ export function StreamGrid({
                     key={reactKey}
                     gridIndex={gridIndex}
                     style={style}
-                    className="relative min-w-0 min-h-0 grow-0 shrink-0 group bg-zinc-950 border border-zinc-800 rounded overflow-hidden flex flex-col items-center justify-center gap-2 p-4 text-center"
+                    className="relative min-w-0 min-h-0 grow-0 shrink-0 group bg-zinc-950 border border-zinc-800 rounded overflow-hidden flex flex-col items-center justify-center gap-1.5 p-2 text-center @container"
                   >
                     <img
-                      src={`https://avatar.vercel.sh/${stream.displayName || stream.channel}`}
+                      src={`https://avatar.vercel.sh/${encodeURIComponent(stream.displayName || stream.channel)}`}
                       alt=""
-                      className="w-12 h-12 rounded-full bg-zinc-900 object-cover grayscale"
+                      className="hidden @[140px]:block w-10 h-10 rounded-full bg-zinc-900 object-cover grayscale"
                     />
                     <div className="text-zinc-200 text-sm font-semibold truncate max-w-full">
                       {stream.displayName || stream.channel}
@@ -331,21 +389,24 @@ export function StreamGrid({
                     <div className="text-[10px] font-mono uppercase tracking-widest text-zinc-500">
                       Offline
                     </div>
-                    <div className="flex gap-2 mt-1">
+                    <div className="flex flex-wrap justify-center gap-1.5 mt-1">
                       {onRetryStream && (
                         <button
+                          type="button"
                           onClick={() => onRetryStream(stream.id)}
-                          className="text-[11px] font-mono px-3 py-1.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition-colors"
+                          aria-label={`Retry ${stream.displayName || stream.channel}`}
+                          className="min-h-8 text-[11px] font-mono px-3 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition-colors focus-visible:outline-2 focus-visible:outline-ring"
                         >
                           Retry
                         </button>
                       )}
                       <button
+                        type="button"
                         onClick={(e) => { e.stopPropagation(); handleRemove(stream.id, "stream"); }}
-                        title="Close"
-                        className="text-[11px] font-mono px-3 py-1.5 rounded bg-red-600/80 hover:bg-red-600 text-white transition-colors"
+                        aria-label={`Remove ${stream.displayName || stream.channel}`}
+                        className="min-h-8 text-[11px] font-mono px-3 rounded border border-zinc-700 text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-ring"
                       >
-                        Close
+                        Remove
                       </button>
                     </div>
                   </SlotShell>

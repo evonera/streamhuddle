@@ -93,7 +93,7 @@ export default function CreateStreamlistBar() {
   return (
     <div className="w-full relative group z-10">
       {/* Animated glow behind the card */}
-      <div className="absolute -inset-[1px] bg-gradient-to-r from-primary/30 via-purple-500/30 to-primary/30 rounded-2xl opacity-50 group-hover:opacity-100 transition-opacity duration-500 blur-sm" />
+      <div className="absolute -inset-[1px] bg-primary/20 rounded-2xl opacity-50 group-hover:opacity-100 transition-opacity duration-500 blur-sm" />
       
       <div className="w-full bg-zinc-950/90 backdrop-blur-md border border-white/10 rounded-2xl p-5 md:p-6 shadow-2xl overflow-visible relative flex flex-col gap-4">
         
@@ -189,23 +189,27 @@ export default function CreateStreamlistBar() {
             <input 
               type="text"
               placeholder="List Name"
+              aria-label="StreamList name"
               value={listName}
               onChange={e => setListName(e.target.value)}
               className="w-full md:w-36 h-12 px-4 bg-zinc-900/50 border border-white/5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all placeholder:text-zinc-600 shadow-inner text-white"
             />
             <div className="flex items-center gap-2">
               <button 
+                type="button"
                 onClick={handleSave}
                 disabled={selected.length === 0 || isSaving}
+                aria-label={isSaving ? "Saving StreamList" : "Save StreamList"}
                 className="h-12 px-4 bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
               >
                 <HugeiconsIcon icon={FloppyDiskIcon} className="w-4 h-4" />
                 <span className="hidden sm:inline">{isSaving ? "Saving..." : "Save"}</span>
               </button>
               <button 
+                type="button"
                 onClick={handlePlayNow}
                 disabled={selected.length === 0}
-                className="h-12 px-6 bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90 text-white font-bold text-sm uppercase tracking-wider rounded-xl transition-all shadow-[0_0_20px_oklch(var(--primary)/.3)] hover:shadow-[0_0_25px_oklch(var(--primary)/.5)] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed hover:-translate-y-0.5 active:translate-y-0"
+                className="h-12 px-5 whitespace-nowrap bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-sm uppercase tracking-wider rounded-xl transition-colors flex items-center justify-center gap-2 disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <HugeiconsIcon icon={Tv01Icon} className="w-4 h-4" />
                 <span>Play Now</span>

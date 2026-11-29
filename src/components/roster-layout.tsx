@@ -430,6 +430,14 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam }
     setRemountKey(k => k + 1)
   }
 
+  // A shared list, instant-watch link, or auto-load is still resolving: the
+  // grid shows progress instead of "No streams selected".
+  const gridLoading =
+    activeStreams.length === 0 &&
+    ((!!initialStreamsParam && !streamsParamLoadedRef.current && !activeLayoutId && creatorsQuery === undefined) ||
+      (!!initialListId && activeLayoutId === initialListId && (sharedListQuery === undefined || creatorsQuery === undefined)) ||
+      (!!autoLoadAll && creatorsQuery === undefined))
+
   // Restore anonymous session from localStorage (only when no shared list,
   // auto-load, or instant-watch param)
   const sessionLoadedRef = useRef(false)
@@ -1108,6 +1116,7 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam }
             liveMap={liveMap}
             forceMountIds={forceMountedIds}
             onRetryStream={handleRetryStream}
+            loading={gridLoading}
             onStartTour={() => { setTourStep(0); setTourOpen(true) }}
           />
           

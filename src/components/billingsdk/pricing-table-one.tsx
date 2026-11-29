@@ -256,11 +256,6 @@ export function PricingTableOne({
                 {theme === "classic" && plan.highlight && (
                   <>
                     <div className="via-primary absolute -top-px left-1/2 h-px w-32 -translate-x-1/2 bg-gradient-to-r from-transparent to-transparent" />
-                    <div className="absolute top-4 right-4">
-                      <Badge className={highlightBadgeVariants({ theme })}>
-                        Most Popular
-                      </Badge>
-                    </div>
                   </>
                 )}
 
