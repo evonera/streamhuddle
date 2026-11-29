@@ -1,6 +1,7 @@
 import FileNotFoundIcon from "@hugeicons/core-free-icons/FileNotFoundIcon"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Link } from "@tanstack/react-router"
+import { useEffect } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -13,6 +14,10 @@ import {
 } from "@/components/ui/empty"
 
 export function NotFound() {
+  // The root route's head still carries the homepage title on a miss.
+  useEffect(() => {
+    document.title = "Page not found · StreamHuddle"
+  }, [])
   return (
     <div className="mx-auto flex min-h-svh w-full max-w-2xl items-center p-6">
       <Empty>
@@ -20,6 +25,7 @@ export function NotFound() {
           <EmptyMedia variant="icon">
             <HugeiconsIcon icon={FileNotFoundIcon} />
           </EmptyMedia>
+          <h1 className="sr-only">Page not found</h1>
           <EmptyTitle>404 - Not Found</EmptyTitle>
           <EmptyDescription>The page you&apos;re looking for doesn&apos;t exist.</EmptyDescription>
         </EmptyHeader>

@@ -37,7 +37,12 @@ export const Route = createFileRoute('/streamer/$username')({
     return fetchStreamerData({ data: { username: params.username } })
   },
   head: ({ loaderData, params }) => {
-    if (!loaderData || !loaderData.user) return { meta: [] }
+    if (!loaderData || !loaderData.user) {
+      const title = loaderData?.status === "not-found"
+        ? `Streamer not found · StreamHuddle`
+        : `${params.username} · StreamHuddle`
+      return { meta: [{ title }, { name: "robots", content: "noindex" }] }
+    }
     const { user, stream } = loaderData
     const title = stream
       ? `${user.displayName} is LIVE — Watch on StreamHuddle`
@@ -222,13 +227,16 @@ function StreamerProfilePage() {
                   </div>
                 )}
 
-                {/* Stats row */}
-                <div className="flex flex-wrap gap-4 mt-1">
-                  <div className="flex flex-col">
-                    <span className="text-foreground font-bold text-lg font-mono">{formatViewerCount(user.viewCount)}</span>
-                    <span className="text-muted-foreground text-[10px] font-mono uppercase tracking-widest">Total Views</span>
+                {/* Stats row. Twitch no longer reports channel view totals
+                    (the API returns 0), so the stat only shows when real. */}
+                {user.viewCount > 0 && (
+                  <div className="flex flex-wrap gap-4 mt-1">
+                    <div className="flex flex-col">
+                      <span className="text-foreground font-bold text-lg font-mono">{formatViewerCount(user.viewCount)}</span>
+                      <span className="text-muted-foreground text-[10px] font-mono uppercase tracking-widest">Total Views</span>
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* CTAs */}
                 <div className="flex flex-wrap gap-3 mt-2">

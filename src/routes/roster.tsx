@@ -28,6 +28,7 @@ function RosterPage() {
 
   return (
     <div className="min-h-screen bg-background w-full">
+      <h1 className="sr-only">StreamHuddle multi-stream viewer</h1>
       <RosterLayout initialListId={list} initialStreamsParam={streams} />
     </div>
   )

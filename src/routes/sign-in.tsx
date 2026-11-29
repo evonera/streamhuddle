@@ -9,7 +9,7 @@ import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon"
 import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useForm } from "@tanstack/react-form"
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router"
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router"
 import { useConvexAuth } from "convex/react"
 import { REGEXP_ONLY_DIGITS } from "input-otp"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -95,10 +95,6 @@ function sanitizeRedirect(value: unknown): string | undefined {
 const CANONICAL = `${SITE_URL}/sign-in`
 
 export const Route = createFileRoute("/sign-in")({
-  head: () => ({
-    meta: seo({ title: `Sign in · ${SITE_NAME}`, url: CANONICAL }),
-    links: [{ rel: "canonical", href: CANONICAL }],
-  }),
   validateSearch: (search: Record<string, unknown>): AuthSearchParams => ({
     redirect: sanitizeRedirect(search.redirect),
     mode: search.mode === "signup" ? "signup" : undefined,
@@ -108,6 +104,13 @@ export const Route = createFileRoute("/sign-in")({
       throw redirect({ to: search.redirect ?? "/" })
     }
   },
+  head: ({ match }) => ({
+    meta: seo({
+      title: `${match.search.mode === "signup" ? "Create account" : "Sign in"} · ${SITE_NAME}`,
+      url: CANONICAL,
+    }),
+    links: [{ rel: "canonical", href: CANONICAL }],
+  }),
   component: SignInPage,
 })
 
@@ -150,6 +153,14 @@ function SignInPage() {
   return (
     <div className="mx-auto min-h-[calc(100vh-4rem)] w-full max-w-5xl px-6 py-16 sm:py-24">
       <div className="mx-auto flex w-full max-w-sm flex-col gap-6">
+        <Link
+          to="/"
+          className="flex w-fit items-center gap-2 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <img src="/logo192.png" alt="" className="size-7 rounded-md" />
+          <span className="font-medium">{SITE_NAME}</span>
+        </Link>
+        <h1 className="sr-only">{searchMode === "signup" ? "Create your StreamHuddle account" : "Sign in to StreamHuddle"}</h1>
         {phase.kind !== "default" ? (
           <OTPFlows phase={phase} setPhase={setPhase} resetToSignIn={resetToDefault} />
         ) : isAuthenticated ? (
@@ -488,7 +499,7 @@ function UnauthedView({ setPhase, defaultMode }: { setPhase: (phase: AuthPhase) 
                             onBlur={field.handleBlur}
                             onChange={(e) => field.handleChange(e.target.value)}
                             aria-invalid={invalid || !!serverError}
-                            placeholder="••••••••"
+                            placeholder="Your password"
                             autoComplete="current-password"
                           />
                           {invalid ? <FieldError errors={field.state.meta.errors} /> : null}
@@ -551,7 +562,7 @@ function UnauthedView({ setPhase, defaultMode }: { setPhase: (phase: AuthPhase) 
                             onBlur={field.handleBlur}
                             onChange={(e) => field.handleChange(e.target.value)}
                             aria-invalid={invalid || !!serverError}
-                            placeholder="••••••••"
+                            placeholder="Your password"
                             autoComplete="current-password"
                           />
                           {invalid ? <FieldError errors={field.state.meta.errors} /> : null}
@@ -603,7 +614,7 @@ function UnauthedView({ setPhase, defaultMode }: { setPhase: (phase: AuthPhase) 
                         onBlur={field.handleBlur}
                         onChange={(e) => field.handleChange(e.target.value)}
                         aria-invalid={invalid || !!serverError}
-                        placeholder="••••••••"
+                        placeholder="Your password"
                         autoComplete="new-password"
                       />
                       <FieldDescription>
@@ -843,7 +854,7 @@ function OTPFlows({
                       onBlur={field.handleBlur}
                       onChange={(e) => field.handleChange(e.target.value)}
                       aria-invalid={invalid || !!serverError}
-                      placeholder="••••••••"
+                      placeholder="Your password"
                       autoComplete="new-password"
                     />
                     <FieldDescription>At least {PASSWORD_MIN_LENGTH} characters.</FieldDescription>
