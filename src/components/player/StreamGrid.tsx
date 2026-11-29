@@ -381,15 +381,15 @@ export function StreamGrid({
                     <img
                       src={`https://avatar.vercel.sh/${encodeURIComponent(stream.displayName || stream.channel)}`}
                       alt=""
-                      className="hidden @[140px]:block w-10 h-10 rounded-full bg-zinc-900 object-cover grayscale"
+                      className="hidden md:@[140px]:block w-10 h-10 shrink-0 rounded-full bg-zinc-900 object-cover grayscale"
                     />
-                    <div className="text-zinc-200 text-sm font-semibold truncate max-w-full">
+                    <div className="shrink-0 text-zinc-200 text-sm font-semibold truncate max-w-full">
                       {stream.displayName || stream.channel}
                     </div>
-                    <div className="text-[10px] font-mono uppercase tracking-widest text-zinc-500">
+                    <div className="shrink-0 text-[10px] font-mono uppercase tracking-widest text-zinc-500">
                       Offline
                     </div>
-                    <div className="flex flex-wrap justify-center gap-1.5 mt-1">
+                    <div className="shrink-0 flex flex-wrap justify-center gap-1.5 mt-1">
                       {onRetryStream && (
                         <button
                           type="button"
