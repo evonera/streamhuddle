@@ -149,7 +149,7 @@ export function ThemingComponent() {
                         animate={{ opacity: [1, 0.3, 1] }}
                         transition={{ duration: 1.5, repeat: Infinity }}
                     />
-                    <span className="font-mono text-[9px] tracking-widest text-white/40 uppercase">My StreamList</span>
+                    <span className="font-mono text-[11px] tracking-widest text-white/60 uppercase">My StreamList</span>
                 </div>
                 {tiles.map((tile, i) => (
                     <motion.div
@@ -160,8 +160,8 @@ export function ThemingComponent() {
                         transition={{ delay: i * 0.1 + 0.2, duration: 0.4 }}
                     >
                         <div className="h-1.5 w-1.5 rounded-full" style={{ background: tile.live ? '#22c55e' : '#ffffff33' }} />
-                        <span className="font-mono text-[10px] text-white/80 flex-1">{tile.label}</span>
-                        <span className="font-mono text-[8px] tracking-wider" style={{ color: tile.color }}>{tile.platform}</span>
+                        <span className="font-mono text-[11px] text-white/80 flex-1">{tile.label}</span>
+                        <span className="font-mono text-[10px] tracking-wider" style={{ color: tile.color }}>{tile.platform}</span>
                     </motion.div>
                 ))}
                 <motion.div
@@ -170,7 +170,7 @@ export function ThemingComponent() {
                     whileInView={{ opacity: 1 }}
                     transition={{ delay: 0.8 }}
                 >
-                    <span className="font-mono text-[9px] text-primary tracking-widest uppercase">Save &amp; Share →</span>
+                    <span className="font-mono text-[11px] text-primary tracking-widest uppercase">Save &amp; Share →</span>
                 </motion.div>
             </div>
         </VisualWrapper>
@@ -241,7 +241,7 @@ export function ProductionReadyComponent() {
                         animate={{ opacity: [1, 0.3, 1] }}
                         transition={{ duration: 1, repeat: Infinity }}
                     />
-                    <span className="font-mono text-[9px] tracking-widest text-white/40 uppercase">Live Signal</span>
+                    <span className="font-mono text-[11px] tracking-widest text-white/60 uppercase">Live Signal</span>
                 </div>
                 <div className="flex items-end gap-[3px] h-16">
                     {bars.map((bar, i) => (
@@ -264,10 +264,10 @@ export function ProductionReadyComponent() {
                     ))}
                 </div>
                 <div className="flex flex-col gap-1.5 mt-2">
-                    {['0ms buffer lag', 'Native browser embed', 'HLS + RTMP ready'].map((t, i) => (
+                    {['Twitch player embed', 'Kick player embed', 'YouTube player embed'].map((t, i) => (
                         <motion.div
                             key={t}
-                            className="font-mono text-[9px] text-white/40 flex items-center gap-2"
+                            className="font-mono text-[11px] text-white/60 flex items-center gap-2"
                             initial={{ opacity: 0 }}
                             whileInView={{ opacity: 1 }}
                             transition={{ delay: 0.5 + i * 0.1 }}

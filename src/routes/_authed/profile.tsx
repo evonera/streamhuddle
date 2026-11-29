@@ -641,7 +641,7 @@ function ProfileContent({ preloadedUser }: { preloadedUser: PreloadedUser }) {
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
               <HugeiconsIcon icon={UserIcon} strokeWidth={2} className="size-5 text-muted-foreground" />
-              SquadView Stats
+              StreamHuddle Stats
             </CardTitle>
           </CardHeader>
           <CardContent>

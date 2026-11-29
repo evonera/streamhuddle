@@ -52,7 +52,6 @@ import type { Id } from "@convex/_generated/dataModel"
 
 const SESSION_STORAGE_KEY = 'streamhuddle-session'
 const PREFS_STORAGE_KEY = 'streamhuddle-prefs'
-const TOUR_SEEN_KEY = 'streamhuddle-tour-seen'
 
 type Prefs = {
   leftSidebarOpen?: boolean
@@ -115,13 +114,13 @@ function saveSession(streams: Array<StreamData>) {
   }
 }
 
-export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam }: { initialListId?: string, autoLoadAll?: boolean, initialStreamsParam?: string }) {
+export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, initialCategory }: { initialListId?: string, autoLoadAll?: boolean, initialStreamsParam?: string, initialCategory?: string }) {
 
   const { isAuthenticated } = useConvexAuth()
 
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedLanguage, setSelectedLanguage] = useState<string | undefined>()
-  const [selectedCategory, setSelectedCategory] = useState<string | undefined>()
+  const [selectedCategory, setSelectedCategory] = useState<string | undefined>(initialCategory)
   const [layoutPickerOpen, setLayoutPickerOpen] = useState(false)
   const [mobileControlsOpen, setMobileControlsOpen] = useState(false)
   const [layoutSearch, setLayoutSearch] = useState("")
@@ -385,17 +384,6 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam }
     streamsParamLoadedRef.current = true
   }, [initialStreamsParam, creatorsQuery, activeStreams.length, activeLayoutId])
 
-  // Auto-open the onboarding tour on first empty visit
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    if (localStorage.getItem(TOUR_SEEN_KEY)) return
-    if (initialListId || autoLoadAll || initialStreamsParam) return
-    if (creatorsQuery === undefined) return
-    if (activeStreams.length === 0 && loadSession().length === 0) {
-      setTourOpen(true)
-    }
-  }, [creatorsQuery, activeStreams.length, initialListId, autoLoadAll, initialStreamsParam])
-
   useEffect(() => {
     const dialog = tourDialogRef.current
     if (tourOpen && dialog && !dialog.open) dialog.showModal()
@@ -404,11 +392,6 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam }
   const closeTour = () => {
     if (tourDialogRef.current?.open) tourDialogRef.current.close()
     setTourOpen(false)
-    try {
-      localStorage.setItem(TOUR_SEEN_KEY, "1")
-    } catch {
-      // ignore
-    }
   }
 
   // stream.id -> isLive for roster cells (drives offline placeholders in the grid)

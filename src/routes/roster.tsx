@@ -7,6 +7,7 @@ import { z } from "zod"
 const searchSchema = z.object({
   list: z.string().optional(),
   streams: z.string().optional(),
+  category: z.string().optional(),
 })
 
 export const Route = createFileRoute('/roster')({
@@ -24,12 +25,12 @@ export const Route = createFileRoute('/roster')({
 })
 
 function RosterPage() {
-  const { list, streams } = Route.useSearch()
+  const { list, streams, category } = Route.useSearch()
 
   return (
     <div className="min-h-screen bg-background w-full">
       <h1 className="sr-only">StreamHuddle multi-stream viewer</h1>
-      <RosterLayout initialListId={list} initialStreamsParam={streams} />
+      <RosterLayout initialListId={list} initialStreamsParam={streams} initialCategory={category} />
     </div>
   )
 }

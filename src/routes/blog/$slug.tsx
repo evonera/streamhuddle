@@ -4,6 +4,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import { HugeiconsIcon } from '@hugeicons/react'
 import ArrowLeft01Icon from '@hugeicons/core-free-icons/ArrowLeft01Icon'
 import { Link } from '@tanstack/react-router'
+import Navbar from '@/components/home/navbar'
+import Footer from '@/components/home/footer'
 
 export const Route = createFileRoute('/blog/$slug')({
   loader: ({ params }) => {
@@ -17,7 +19,7 @@ export const Route = createFileRoute('/blog/$slug')({
     if (!loaderData) return { meta: [] }
     return {
       meta: [
-        { title: `${loaderData.title} - SquadView Blog` },
+        { title: `${loaderData.title} — StreamHuddle Blog` },
         { name: 'description', content: loaderData.description }
       ]
     }
@@ -35,6 +37,7 @@ function BlogPostComponent() {
 
   return (
     <div className="min-h-screen bg-background relative pb-24">
+      <Navbar />
       <div className="max-w-4xl mx-auto w-full px-6 lg:px-8 mt-12">
         <Link to="/blog" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-8 transition-colors">
           <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} className="size-4" />
@@ -77,6 +80,7 @@ function BlogPostComponent() {
           </CardContent>
         </Card>
       </div>
+      <Footer />
     </div>
   )
 }

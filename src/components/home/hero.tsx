@@ -3,34 +3,38 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import Container from './container';
 import Heading from './heading';
 import SubHeading from './subheading';
-import { motion, type Variants, AnimatePresence } from 'motion/react';
-import { Link } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { motion, type Variants } from 'motion/react';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { useState, type FormEvent } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { channelInputToStreamsParam, MAX_GRID_STREAMS } from '@/lib/streams-param';
 import BgFrame from './bg-frame';
 
-const ROTATING_WORDS = [
-    'gamers',
-    'viewers',
-    'communities',
-    'creators',
-] as const;
-
-
-
 export default function Hero() {
-    const [wordIndex, setWordIndex] = useState(0);
+    const navigate = useNavigate();
+    const [channels, setChannels] = useState('');
+    const [inputError, setInputError] = useState<string | null>(null);
 
-    useEffect(() => {
-        const interval = setInterval(() => {
-            setWordIndex((prev) => (prev + 1) % ROTATING_WORDS.length);
-        }, 2800);
-        return () => clearInterval(interval);
-    }, []);
+    const handleWatch = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (!channels.trim()) {
+            void navigate({ to: '/roster' });
+            return;
+        }
+        const streams = channelInputToStreamsParam(channels);
+        if (!streams) {
+            setInputError('Enter a channel name or a Twitch, Kick, or YouTube link.');
+            return;
+        }
+        void navigate({ to: '/roster', search: { streams } });
+    };
 
+    // The wrapper only staggers its children: fading it would hide the
+    // heading too and delay LCP.
     const containerVariants: Variants = {
-        hidden: { opacity: 0 },
+        hidden: {},
         visible: {
-            opacity: 1,
             transition: {
                 staggerChildren: 0.12,
                 delayChildren: 0.15,
@@ -119,73 +123,71 @@ export default function Hero() {
                         variants={itemVariants}
                         className="text-primary mb-10 inline-flex items-center gap-2 border border-white/10 bg-white/3 px-4 py-1.5 text-xs font-bold tracking-widest uppercase backdrop-blur-sm"
                     >
-                        Open Source &mdash; Free Forever
+                        Open Source &mdash; Free to Watch
                     </motion.div>
 
-                    {/* Main Heading — 2 lines */}
-                    <motion.div variants={itemVariants}>
-                        <Heading
-                            as="h1"
-                            variant="big"
-                            className="text-foreground mb-2 font-sans leading-[0.95]"
-                        >
-                            Multi-Stream Viewing
-                        </Heading>
-                    </motion.div>
-
-                    <motion.div variants={itemVariants}>
-                        <Heading
-                            as="h1"
-                            variant="big"
-                            className="mb-8 font-sans leading-[0.95]"
-                        >
-                            <span className="text-foreground">Built for </span>
-                            <span className="relative inline-block min-w-[3ch]">
-                                <AnimatePresence mode="wait">
-                                    <motion.span
-                                        key={ROTATING_WORDS[wordIndex]}
-                                        className="text-primary inline-block"
-                                        initial={{ y: 12, opacity: 0, filter: 'blur(4px)' }}
-                                        animate={{ y: 0, opacity: 1, filter: 'blur(0px)' }}
-                                        exit={{
-                                            y: -12,
-                                            opacity: 0,
-                                            filter: 'blur(4px)',
-                                            transition: { duration: 0.15, ease: 'easeIn' },
-                                        }}
-                                        transition={{ duration: 0.3, ease: 'easeOut' }}
-                                    >
-                                        {ROTATING_WORDS[wordIndex]}
-                                    </motion.span>
-                                </AnimatePresence>
-                            </span>
-                        </Heading>
-                    </motion.div>
-
-                    {/* Subheading */}
-                    <motion.div variants={itemVariants}>
-                        <SubHeading variant="big" className="mb-12 max-w-2xl text-pretty">
-                            Watch multiple streams at once. Build your perfect custom layout and share it with the community — all in one place.
-                        </SubHeading>
-                    </motion.div>
-
-                    {/* CTAs */}
-                    <motion.div
-                        variants={itemVariants}
-                        className="flex flex-col gap-4 sm:flex-row"
+                    {/* Heading and subheading render without an entrance fade so the
+                        LCP text paints with the server HTML. */}
+                    <Heading
+                        as="h1"
+                        variant="big"
+                        className="text-foreground mb-6 font-sans leading-[0.95] text-balance"
                     >
-                        <Link
-                            to="/roster"
-                            className="group text-background bg-primary hover:bg-primary/90 inline-flex items-center justify-center gap-2 px-8 py-3 text-sm font-bold transition-all active:scale-[0.97]"
+                        Watch Multiple Twitch, Kick &amp; YouTube Streams at Once
+                    </Heading>
+
+                    <SubHeading variant="big" className="mb-10 max-w-2xl text-pretty">
+                        Paste channel names or links to open them side by side in one grid. Save the layout as a StreamList and share it with your community.
+                    </SubHeading>
+
+                    {/* Instant-watch box: the tool itself, above the fold */}
+                    <motion.form
+                        variants={itemVariants}
+                        onSubmit={handleWatch}
+                        className="w-full max-w-2xl"
+                        noValidate
+                    >
+                        <label htmlFor="hero-channels" className="sr-only">
+                            Channel names or stream links
+                        </label>
+                        <div className="flex flex-col gap-3 sm:flex-row">
+                            <Input
+                                id="hero-channels"
+                                value={channels}
+                                onChange={(e) => {
+                                    setChannels(e.target.value)
+                                    if (inputError) setInputError(null)
+                                }}
+                                placeholder="xqc, kick:adinross, twitch.tv/shroud"
+                                autoComplete="off"
+                                spellCheck={false}
+                                aria-invalid={inputError ? true : undefined}
+                                aria-describedby="hero-channels-hint"
+                                className="h-12 flex-1 rounded-none border-white/10 bg-white/3 px-4 font-mono text-sm"
+                            />
+                            <Button
+                                type="submit"
+                                className="group h-12 rounded-none px-8 font-bold"
+                            >
+                                Watch now
+                                <HugeiconsIcon icon={ArrowUpRight01Icon} className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                            </Button>
+                        </div>
+                        <p
+                            id="hero-channels-hint"
+                            role={inputError ? "alert" : undefined}
+                            className={inputError ? "text-destructive mt-3 text-xs" : "text-muted-foreground mt-3 text-xs tracking-wider uppercase"}
                         >
-                            Launch StreamHuddle
-                            <HugeiconsIcon icon={ArrowUpRight01Icon} className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                        </Link>
+                            {inputError ?? `Free · No sign-in · Up to ${MAX_GRID_STREAMS} streams · Twitch, Kick, YouTube`}
+                        </p>
+                    </motion.form>
+
+                    <motion.div variants={itemVariants} className="mt-6">
                         <Link
                             to="/discover"
-                            className="text-foreground inline-flex items-center justify-center border border-white/10 px-8 py-3 text-sm font-bold transition-all hover:bg-white/5 active:scale-[0.97]"
+                            className="text-muted-foreground hover:text-foreground text-sm font-bold underline-offset-4 transition-colors hover:underline"
                         >
-                            Discover StreamLists
+                            Or browse community StreamLists →
                         </Link>
                     </motion.div>
 
@@ -211,7 +213,7 @@ export default function Hero() {
                                 },
                             }}
                         >
-                            {['Twitch', 'Kick', 'YouTube', 'Multi-Stream', '100% Free'].map(
+                            {['Twitch', 'Kick', 'YouTube', 'Open source', 'Free to watch'].map(
                                 (stat) => (
                                     <motion.div
                                         key={stat}
@@ -267,6 +269,7 @@ export default function Hero() {
                     >
                         <BgFrame
                             imageUrl="/hero/2.jpg"
+                            alt="StreamHuddle grid showing several live streams playing side by side"
                             className="bg-background w-full border-white/10 shadow-2xl overflow-hidden"
                         />
                     </motion.div>

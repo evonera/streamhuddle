@@ -3,9 +3,9 @@
 // else's deploy. Set `VITE_SITE_URL=https://your-app.example.com` per env.
 export const SITE_URL = import.meta.env.VITE_SITE_URL ?? "http://localhost:3000"
 export const SITE_NAME = "StreamHuddle"
-export const SITE_TITLE = "StreamHuddle: The Ultimate Multi-Stream Viewer"
+export const SITE_TITLE = "Multi-Stream Viewer for Twitch, Kick & YouTube | StreamHuddle"
 export const SITE_DESCRIPTION =
-  "Watch multiple Twitch, Kick, YouTube, and Custom live streams simultaneously. Build and share your perfect StreamLists with StreamHuddle."
+  "Watch up to 30 Twitch, Kick, and YouTube live streams at once, free and with no sign-in. Build and share StreamLists with StreamHuddle."
 export const SITE_LOCALE = "en_US"
 export const SITE_OG_IMAGE_ALT = "StreamHuddle Multi-Stream Viewer"
 

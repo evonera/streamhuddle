@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 import Container from "@/components/home/container"
+import Navbar from "@/components/home/navbar"
+import Footer from "@/components/home/footer"
 import { seo } from "@/lib/seo"
 import { SITE_URL } from "@/lib/site"
 
@@ -18,10 +20,12 @@ export const Route = createFileRoute("/terms")({
 
 function TermsPage() {
   return (
-    <Container className="py-24">
-      <div className="prose prose-invert max-w-none">
+    <div className="min-h-screen bg-background text-foreground">
+      <Navbar />
+      <Container className="py-24">
+      <article className="prose dark:prose-invert max-w-3xl">
         <h1>Terms of Service</h1>
-        <p className="text-sm text-white/40">Last updated: September 2026</p>
+        <p className="text-sm text-muted-foreground">Last updated: September 2026</p>
 
         <h2>1. What StreamHuddle is</h2>
         <p>
@@ -69,7 +73,9 @@ function TermsPage() {
           </a>
           .
         </p>
-      </div>
-    </Container>
+      </article>
+      </Container>
+      <Footer />
+    </div>
   )
 }

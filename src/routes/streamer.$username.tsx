@@ -27,6 +27,7 @@ const fetchStreamerData = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => {
     const profile = await requestStreamerProfile(getRequest(), data.username)
     if (profile.status === "rate-limited") setResponseStatus(429)
+    else if (profile.status === "not-found") setResponseStatus(404)
     return profile
   })
 
@@ -41,7 +42,7 @@ export const Route = createFileRoute('/streamer/$username')({
       const title = loaderData?.status === "not-found"
         ? `Streamer not found · StreamHuddle`
         : `${params.username} · StreamHuddle`
-      return { meta: [{ title }, { name: "robots", content: "noindex" }] }
+      return { meta: [{ title }, { name: "robots", content: "noindex,follow" }] }
     }
     const { user, stream } = loaderData
     const title = stream
@@ -66,7 +67,7 @@ export const Route = createFileRoute('/streamer/$username')({
         { name: 'twitter:image', content: image },
       ],
       links: [
-        { rel: 'canonical', href: new URL(`/streamer/${encodeURIComponent(params.username)}`, SITE_URL).toString() },
+        { rel: 'canonical', href: new URL(`/streamer/${encodeURIComponent(user.login.toLowerCase())}`, SITE_URL).toString() },
       ],
     }
   },
@@ -245,7 +246,7 @@ function StreamerProfilePage() {
                     search={{ streams: user.login }}
                     className="inline-flex items-center gap-2 bg-primary text-primary-foreground font-mono font-bold tracking-widest uppercase px-5 py-2.5 text-xs hover:bg-primary/90 transition-colors active:scale-[0.97]"
                   >
-                    + Add to SquadView
+                    + Add to StreamHuddle
                   </Link>
                   <a
                     href={`https://twitch.tv/${user.login}`}
@@ -387,7 +388,7 @@ function StreamerProfilePage() {
           </section>
         )}
 
-        {/* ── Add to SquadView CTA ── */}
+        {/* ── Add to StreamHuddle CTA ── */}
         <section className="py-20">
           <Container>
             <motion.div
@@ -402,7 +403,7 @@ function StreamerProfilePage() {
               />
               <p className="text-muted-foreground font-mono text-xs tracking-widest uppercase mb-3">Multi-stream with {user.displayName}</p>
               <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-                Add to your <span className="text-primary">SquadView</span>
+                Add to your <span className="text-primary">StreamHuddle</span>
               </h2>
               <p className="text-muted-foreground font-mono text-sm max-w-md mx-auto mb-8">
                 Watch {user.displayName} alongside any other streamers — all in one screen, zero tab switching.
@@ -412,7 +413,7 @@ function StreamerProfilePage() {
                 search={{ streams: user.login }}
                 className="inline-flex items-center gap-2 bg-primary text-primary-foreground font-mono font-bold tracking-widest uppercase px-8 py-3.5 text-sm hover:bg-primary/90 transition-colors active:scale-[0.97]"
               >
-                Open in SquadView →
+                Open in StreamHuddle →
               </Link>
             </motion.div>
           </Container>

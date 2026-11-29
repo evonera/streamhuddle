@@ -69,3 +69,51 @@ export function serializeStreamsParam(
     .filter((s): s is string => s !== null)
     .join(",")
 }
+
+const CHANNEL_NAME = /^[A-Za-z0-9_.-]{1,64}$/
+
+function urlToStreamEntry(raw: string): string | null {
+  let url: URL
+  try {
+    url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`)
+  } catch {
+    return null
+  }
+  const host = url.hostname.toLowerCase().replace(/^(www|m)\./, "")
+  const segments = url.pathname.split("/").filter(Boolean)
+  if (host === "twitch.tv" && segments[0] && CHANNEL_NAME.test(segments[0])) {
+    return `twitch:${segments[0].toLowerCase()}`
+  }
+  if (host === "kick.com" && segments[0] && CHANNEL_NAME.test(segments[0])) {
+    return `kick:${segments[0].toLowerCase()}`
+  }
+  if (host === "youtu.be" && segments[0]) return `youtube:${encodeURIComponent(segments[0])}`
+  if (host === "youtube.com") {
+    const id = url.searchParams.get("v") ?? (segments[0] === "live" ? segments[1] : undefined)
+    if (id) return `youtube:${encodeURIComponent(id)}`
+  }
+  return null
+}
+
+/**
+ * Turn free-form homepage input (channel names, `kick:name` prefixes, or
+ * Twitch/Kick/YouTube URLs separated by commas, spaces, or newlines) into a
+ * `?streams=` param. Unrecognised entries are dropped; returns "" if none parse.
+ */
+export function channelInputToStreamsParam(input: string): string {
+  const entries = input
+    .split(/[\s,]+/)
+    .map((token) => token.trim().replace(/^@/, ""))
+    .filter(Boolean)
+    .map((token) => {
+      if (/^(twitch|kick|youtube):/i.test(token)) {
+        const [platform, ...rest] = token.split(":")
+        const value = rest.join(":")
+        return value ? `${platform.toLowerCase()}:${encodeURIComponent(value)}` : null
+      }
+      if (token.includes(".") || token.includes("/")) return urlToStreamEntry(token)
+      return CHANNEL_NAME.test(token) ? `twitch:${token.toLowerCase()}` : null
+    })
+    .filter((entry): entry is string => entry !== null)
+  return [...new Set(entries)].slice(0, MAX_GRID_STREAMS).join(",")
+}
