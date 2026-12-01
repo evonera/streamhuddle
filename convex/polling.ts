@@ -202,6 +202,9 @@ export const pollAllPlatforms = internalAction({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
+    // Dev deployments run every cron too; set DISABLE_POLLING=true there so
+    // they don't spend function calls and Twitch quota duplicating prod.
+    if (process.env.DISABLE_POLLING === "true") return null;
     let state: PollState | null = await ctx.runQuery(internal.polling.getPollState);
     if (!state || Date.now() - state.builtAt > TARGETS_MAX_AGE_MS) {
       state = await ctx.runMutation(internal.polling.rebuildPollTargets);

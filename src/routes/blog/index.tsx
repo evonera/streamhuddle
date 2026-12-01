@@ -3,14 +3,19 @@ import { allPosts } from 'content-collections'
 import { Card, CardContent } from '@/components/ui/card'
 import Navbar from '@/components/home/navbar'
 import Footer from '@/components/home/footer'
+import { seo } from '@/lib/seo'
+import { SITE_URL } from '@/lib/site'
 
 export const Route = createFileRoute('/blog/')({
   component: BlogComponent,
   head: () => ({
-    meta: [
-      { title: 'Blog — StreamHuddle' },
-      { name: 'description', content: 'Latest news, guides, and tips for streamers.' }
-    ]
+    meta: seo({
+      title: 'Multi-Stream Guides & News — StreamHuddle Blog',
+      description: 'Guides for watching multiple Twitch, Kick and YouTube streams at once, platform comparisons, and StreamHuddle updates.',
+      image: '/og.png',
+      url: `${SITE_URL}/blog`,
+    }),
+    links: [{ rel: 'canonical', href: `${SITE_URL}/blog` }],
   })
 })
 

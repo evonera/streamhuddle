@@ -6,6 +6,8 @@ import ArrowLeft01Icon from '@hugeicons/core-free-icons/ArrowLeft01Icon'
 import { Link } from '@tanstack/react-router'
 import Navbar from '@/components/home/navbar'
 import Footer from '@/components/home/footer'
+import { seo } from '@/lib/seo'
+import { SITE_NAME, SITE_URL } from '@/lib/site'
 
 export const Route = createFileRoute('/blog/$slug')({
   loader: ({ params }) => {
@@ -17,11 +19,45 @@ export const Route = createFileRoute('/blog/$slug')({
   },
   head: ({ loaderData }) => {
     if (!loaderData) return { meta: [] }
+    const url = `${SITE_URL}/blog/${loaderData.slug}`
+    const title = `${loaderData.title} — ${SITE_NAME} Blog`
+    const image = loaderData.thumbnail ?? '/og.png'
+    const jsonLd = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'BlogPosting',
+          headline: loaderData.title,
+          description: loaderData.description,
+          datePublished: loaderData.date,
+          dateModified: loaderData.date,
+          image: new URL(image, SITE_URL).toString(),
+          mainEntityOfPage: url,
+          url,
+          author: { '@id': `${SITE_URL}/#organization` },
+          publisher: { '@id': `${SITE_URL}/#organization` },
+          keywords: loaderData.tags?.join(', '),
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
+            { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_URL}/blog` },
+            { '@type': 'ListItem', position: 3, name: loaderData.title, item: url },
+          ],
+        },
+      ],
+    }
     return {
       meta: [
-        { title: `${loaderData.title} — StreamHuddle Blog` },
-        { name: 'description', content: loaderData.description }
-      ]
+        ...seo({ title, description: loaderData.description, image, imageAlt: loaderData.title, url }).filter(
+          (tag) => !('property' in tag && tag.property === 'og:type'),
+        ),
+        { property: 'og:type', content: 'article' },
+        { property: 'article:published_time', content: loaderData.date },
+      ],
+      links: [{ rel: 'canonical', href: url }],
+      scripts: [{ type: 'application/ld+json', children: JSON.stringify(jsonLd) }],
     }
   },
   component: BlogPostComponent,

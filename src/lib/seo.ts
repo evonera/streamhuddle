@@ -47,9 +47,14 @@ export function seo({ title, description, image, imageAlt, url }: SeoInput): Arr
   if (fullImage) {
     tags.push(
       { property: "og:image", content: fullImage },
-      { property: "og:image:type", content: "image/png" },
-      { property: "og:image:width", content: "2400" },
-      { property: "og:image:height", content: "1260" },
+      { property: "og:image:type", content: /\.jpe?g$/i.test(fullImage) ? "image/jpeg" : "image/png" },
+      // Only the default share card has known dimensions; others vary.
+      ...(/\/og\.png$/.test(fullImage)
+        ? [
+            { property: "og:image:width", content: "2400" },
+            { property: "og:image:height", content: "1260" },
+          ]
+        : []),
       { property: "og:image:alt", content: alt },
       { name: "twitter:image", content: fullImage },
       { name: "twitter:image:alt", content: alt },

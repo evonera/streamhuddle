@@ -14,7 +14,7 @@ export const Route = createFileRoute('/roster')({
   validateSearch: searchSchema,
   head: () => ({
     meta: seo({
-      title: "Watch — StreamHuddle",
+      title: "Watch Multiple Twitch, Kick & YouTube Streams — StreamHuddle",
       description: SITE_DESCRIPTION,
       image: "/og.png",
       url: `${SITE_URL}/roster`,

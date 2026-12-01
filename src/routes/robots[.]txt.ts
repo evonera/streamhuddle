@@ -9,28 +9,22 @@ export const Route = createFileRoute('/robots.txt')({
         
         const robots = `User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /profile
 
-# Block known AI training crawlers. Search/citation bots (Googlebot,
-# OAI-SearchBot, Claude-SearchBot, PerplexityBot) remain allowed above.
-User-agent: GPTBot
-User-agent: ClaudeBot
-User-agent: CCBot
-User-agent: Google-Extended
-User-agent: Applebot-Extended
-User-agent: Amazonbot
+# AI assistants (ChatGPT, Claude, Gemini, Perplexity, Apple) may read the
+# public pages so they can describe and recommend StreamHuddle.
+# Bytespider ignores crawl budgets, so it stays blocked.
 User-agent: Bytespider
-User-agent: meta-externalagent
-User-agent: Omgilibot
-User-agent: FacebookBot
-User-agent: anthropic-ai
-User-agent: cohere-ai
 Disallow: /
 
 Sitemap: ${siteUrl}/sitemap.xml`
 
         return new Response(robots, {
           headers: {
-            'Content-Type': 'text/plain',
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Cache-Control': 'public, max-age=3600',
           },
         })
       },
