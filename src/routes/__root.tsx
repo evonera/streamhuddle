@@ -17,9 +17,6 @@ import { getToken } from "@/lib/auth-server"
 import { BetterAuthConvexProvider } from "@/lib/convex-auth"
 import { seo } from "@/lib/seo"
 import {
-  AUTHOR_GITHUB,
-  AUTHOR_NAME,
-  AUTHOR_URL,
   REPO_URL,
   SITE_DESCRIPTION,
   SITE_NAME,
@@ -40,9 +37,20 @@ const getAuth = createServerFn({ method: "GET" }).handler(async () => {
   }
 })
 
+// Public site token; it is embedded in every page by design.
+const CF_ANALYTICS_TOKEN = "19de23e358cd4281a509809d482a831e"
+
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
+      name: SITE_NAME,
+      url: SITE_URL,
+      logo: `${SITE_URL}/logo512.png`,
+      sameAs: [REPO_URL],
+    },
     {
       "@type": "WebSite",
       "@id": `${SITE_URL}/#website`,
@@ -50,25 +58,22 @@ const jsonLd = {
       url: SITE_URL,
       description: SITE_DESCRIPTION,
       inLanguage: "en-US",
-      publisher: { "@id": `${SITE_URL}/#person` },
+      publisher: { "@id": `${SITE_URL}/#organization` },
     },
     {
-      "@type": "SoftwareSourceCode",
-      "@id": `${SITE_URL}/#sourcecode`,
+      "@type": "WebApplication",
+      "@id": `${SITE_URL}/#app`,
       name: SITE_NAME,
+      url: `${SITE_URL}/roster`,
       description: SITE_DESCRIPTION,
-      codeRepository: REPO_URL,
-      programmingLanguage: ["TypeScript", "TSX", "CSS"],
-      runtimePlatform: "Bun",
-      license: "https://www.gnu.org/licenses/agpl-3.0.html",
-      author: { "@id": `${SITE_URL}/#person` },
-    },
-    {
-      "@type": "Person",
-      "@id": `${SITE_URL}/#person`,
-      name: AUTHOR_NAME,
-      url: AUTHOR_URL,
-      sameAs: [AUTHOR_GITHUB],
+      applicationCategory: "EntertainmentApplication",
+      operatingSystem: "Any (web browser)",
+      browserRequirements: "Requires a modern web browser",
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      offers: [
+        { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD" },
+        { "@type": "Offer", name: "Lifetime Pro", price: "29.99", priceCurrency: "USD", url: `${SITE_URL}/pricing` },
+      ],
     },
   ],
 }
@@ -98,13 +103,13 @@ export const Route = createRootRouteWithContext<{
       { name: "format-detection", content: "telephone=no" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: SITE_NAME },
-      // Uncomment and fill in after registering in Google Search Console / Bing Webmaster.
-      { name: "google-site-verification", content: "T2VuXgr1p3bD8sFZo3x5DVMhdNwTx_gwEjh2mjbkX6M" },
-      // { name: "msvalidate.01", content: "YOUR_TOKEN" },
+      // Search Console (HTML-tag method for https://streamhuddle.pages.dev/) and Bing Webmaster Tools.
+      { name: "google-site-verification", content: "DyvqQ5ODUM_ZLJ8EyQVcrl-2cRTo93J-PYFalBPVAqM" },
+      { name: "msvalidate.01", content: "BEB28434FB3E22C840AE52896F392852" },
       ...seo({
         title: SITE_TITLE,
         description: SITE_DESCRIPTION,
-        image: "/favicon.png",
+        image: "/og.png",
       }),
     ],
     links: [
@@ -121,6 +126,17 @@ export const Route = createRootRouteWithContext<{
         type: "application/ld+json",
         children: JSON.stringify(jsonLd),
       },
+      // Cloudflare Web Analytics. Pages can't auto-inject it because the
+      // worker, not the static asset server, returns the HTML.
+      ...(import.meta.env.PROD
+        ? [
+            {
+              src: "https://static.cloudflareinsights.com/beacon.min.js",
+              defer: true,
+              "data-cf-beacon": JSON.stringify({ token: CF_ANALYTICS_TOKEN }),
+            },
+          ]
+        : []),
     ],
   }),
   errorComponent: DefaultCatchBoundary,

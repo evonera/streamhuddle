@@ -108,7 +108,7 @@ export const Route = createFileRoute("/sign-in")({
     meta: seo({
       title: `${match.search.mode === "signup" ? "Create account" : "Sign in"} · ${SITE_NAME}`,
       url: CANONICAL,
-    }),
+    }).concat([{ name: "robots", content: "noindex,follow" }]),
     links: [{ rel: "canonical", href: CANONICAL }],
   }),
   component: SignInPage,

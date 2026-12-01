@@ -1,14 +1,21 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { allPosts } from 'content-collections'
 import { Card, CardContent } from '@/components/ui/card'
+import Navbar from '@/components/home/navbar'
+import Footer from '@/components/home/footer'
+import { seo } from '@/lib/seo'
+import { SITE_URL } from '@/lib/site'
 
 export const Route = createFileRoute('/blog/')({
   component: BlogComponent,
   head: () => ({
-    meta: [
-      { title: 'Blog - SquadView' },
-      { name: 'description', content: 'Latest news, guides, and tips for streamers.' }
-    ]
+    meta: seo({
+      title: 'Multi-Stream Guides & News — StreamHuddle Blog',
+      description: 'Guides for watching multiple Twitch, Kick and YouTube streams at once, platform comparisons, and StreamHuddle updates.',
+      image: '/og.png',
+      url: `${SITE_URL}/blog`,
+    }),
+    links: [{ rel: 'canonical', href: `${SITE_URL}/blog` }],
   })
 })
 
@@ -17,11 +24,12 @@ function BlogComponent() {
 
   return (
     <div className="min-h-screen bg-background relative pb-24">
+      <Navbar />
       <div className="p-6 border-b border-border flex flex-col gap-6 min-h-[250px] justify-center relative z-10 bg-card/30">
         <div className="max-w-7xl mx-auto w-full">
           <div className="flex flex-col gap-2">
             <h1 className="font-heading text-4xl md:text-5xl tracking-tighter font-bold">
-              SquadView Blog
+              StreamHuddle Blog
             </h1>
             <p className="text-muted-foreground text-sm md:text-base lg:text-lg">
               Latest news, multistreaming guides, and updates.
@@ -60,6 +68,7 @@ function BlogComponent() {
           ))}
         </div>
       </div>
+      <Footer />
     </div>
   )
 }

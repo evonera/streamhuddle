@@ -158,6 +158,11 @@ export default defineConfig(({ mode, command }) => {
           enabled: true,
           host: siteUrl,
         },
+        // Declared pages win over crawled ones, so these keep auth-gated,
+        // redirecting, and duplicate URLs out of sitemap.xml.
+        pages: ["/admin", "/profile", "/sign-in", "/sign-up", "/university", "/blog/"].map(
+          (path) => ({ path, sitemap: { exclude: true } }),
+        ),
       }),
       viteReact(),
       process.env.ANALYZE ? visualizer({

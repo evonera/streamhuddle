@@ -21,8 +21,8 @@ const features = [
         visual: <OpenSourceComponent />
     },
     {
-        title: "Zero-Latency Viewing",
-        description: "Built on native browser embeds for the lowest possible stream delay — watch everything live, not buffered.",
+        title: "Native Stream Embeds",
+        description: "Watch Twitch, Kick, and YouTube in one layout with playback handled by each platform’s own player.",
         visual: <ProductionReadyComponent />
     }
 ];

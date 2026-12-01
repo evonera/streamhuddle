@@ -50,13 +50,13 @@ function StreamListCard({ list, index }: { list: StreamList; index: number }) {
               <h3 className="font-sans font-bold text-foreground text-[15px] leading-tight group-hover:text-primary transition-colors line-clamp-1">
                 {list.name}
               </h3>
-              <div className="flex items-center gap-1.5 text-muted-foreground text-[10px] font-mono">
+              <div className="flex items-center gap-1.5 text-muted-foreground text-[11px] font-mono">
                 <span>by {list.authorName}</span>
               </div>
             </div>
             <div className="shrink-0 flex flex-col items-end gap-1">
-              <span className="text-muted-foreground text-[10px] font-mono">{list.views.toLocaleString()} views</span>
-              <span className="text-[10px] font-mono text-muted-foreground">{list.previewStreams.length} previews</span>
+              <span className="text-muted-foreground text-[11px] font-mono">{list.views.toLocaleString()} views</span>
+              <span className="text-[11px] font-mono text-muted-foreground">{list.previewStreams.length} previews</span>
             </div>
           </div>
 
@@ -65,14 +65,14 @@ function StreamListCard({ list, index }: { list: StreamList; index: number }) {
             {list.previewStreams.slice(0, 5).map((s, idx) => (
                 <span
                   key={idx}
-                  className="inline-flex items-center gap-1.5 border border-border bg-muted/50 px-2 py-1 text-[10px] text-muted-foreground font-mono rounded-sm"
+                  className="inline-flex items-center gap-1.5 border border-border bg-muted/50 px-2 py-1 text-[11px] text-muted-foreground font-mono rounded-sm"
                 >
-                  {s.type === 'chat' && <span className="text-[9px]">Chat ·</span>}
+                  {s.type === 'chat' && <span className="text-[10px]">Chat ·</span>}
                   {s.username}
                 </span>
             ))}
             {list.previewStreams.length > 5 && (
-              <span className="inline-flex items-center border border-border bg-muted/50 px-2 py-1 text-[10px] text-muted-foreground font-mono rounded-sm">
+              <span className="inline-flex items-center border border-border bg-muted/50 px-2 py-1 text-[11px] text-muted-foreground font-mono rounded-sm">
                 +{list.previewStreams.length - 5}
               </span>
             )}
@@ -80,7 +80,7 @@ function StreamListCard({ list, index }: { list: StreamList; index: number }) {
 
           {/* Footer row */}
           <div className="flex items-center justify-between pt-3 border-t border-border">
-            <span className="text-[10px] text-muted-foreground">Community layout</span>
+            <span className="text-[11px] text-muted-foreground">Community layout</span>
             <span className="text-xs text-primary font-mono font-bold group-hover:underline transition-all">
               Load setup →
             </span>
@@ -201,7 +201,7 @@ function DiscoverPage() {
                       search={{ streams: serializeStreamsParam([creator]) }}
                       className="group relative flex flex-col gap-2 p-2 border border-border hover:border-primary/30 hover:bg-muted/50 transition-all"
                     >
-                      <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-0.5 bg-red-500 text-foreground text-[8px] font-bold px-1.5 py-0.5 uppercase font-mono">
+                      <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-0.5 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 uppercase font-mono">
                         <span className="w-1 h-1 rounded-full bg-white animate-pulse" />
                         LIVE
                       </div>
@@ -210,9 +210,9 @@ function DiscoverPage() {
                         alt={creator.username}
                         className="w-full aspect-square object-cover bg-muted"
                       />
-                      <div className="text-foreground text-[10px] font-bold font-mono truncate">{creator.username}</div>
+                      <div className="text-foreground text-[11px] font-bold font-mono truncate">{creator.username}</div>
                       {creator.viewerCount && (
-                        <div className="text-primary text-[9px] font-mono -mt-1">
+                        <div className="text-primary text-[10px] font-mono -mt-1">
                           {creator.viewerCount.toLocaleString()}
                         </div>
                       )}
@@ -257,10 +257,10 @@ function DiscoverPage() {
                       className="group flex flex-col gap-2 p-4 border border-border bg-card hover:border-primary/30 transition-all"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-primary">
+                        <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-primary">
                           {dateLabel} · {timeLabel}
                         </span>
-                        <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+                        <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
                           {event.platform}
                         </span>
                       </div>
@@ -272,7 +272,7 @@ function DiscoverPage() {
                         />
                         <div className="min-w-0">
                           <div className="text-foreground text-xs font-bold font-mono truncate">{event.username}</div>
-                          <div className="text-muted-foreground text-[11px] truncate">{event.title || "Scheduled stream"}</div>
+                          <div className="text-muted-foreground text-xs truncate">{event.title || "Scheduled stream"}</div>
                         </div>
                       </div>
                       {watchHref ? (
@@ -280,7 +280,7 @@ function DiscoverPage() {
                           href={watchHref}
                           target="_blank"
                           rel="noreferrer"
-                          className="mt-1 inline-flex items-center justify-center gap-2 border border-border px-3 py-2 text-[11px] font-bold tracking-widest uppercase font-mono text-muted-foreground hover:text-primary-foreground hover:bg-primary hover:border-primary transition-colors"
+                          className="mt-1 inline-flex items-center justify-center gap-2 border border-border px-3 py-2 text-xs font-bold tracking-widest uppercase font-mono text-muted-foreground hover:text-primary-foreground hover:bg-primary hover:border-primary transition-colors"
                         >
                           Watch on {event.platform}
                         </a>
@@ -288,7 +288,7 @@ function DiscoverPage() {
                         <Link
                           to="/roster"
                           search={{ streams: streamsValue }}
-                          className="mt-1 inline-flex items-center justify-center gap-2 border border-border px-3 py-2 text-[11px] font-bold tracking-widest uppercase font-mono text-muted-foreground hover:text-primary-foreground hover:bg-primary hover:border-primary transition-colors"
+                          className="mt-1 inline-flex items-center justify-center gap-2 border border-border px-3 py-2 text-xs font-bold tracking-widest uppercase font-mono text-muted-foreground hover:text-primary-foreground hover:bg-primary hover:border-primary transition-colors"
                         >
                           Open Stream
                         </Link>
@@ -312,7 +312,7 @@ function DiscoverPage() {
                   </span>
                   <span className="h-px w-8 bg-muted" />
                 </div>
-                <p className="text-muted-foreground text-[11px] font-mono">
+                <p className="text-muted-foreground text-xs font-mono">
                   Click any card to load that setup instantly
                 </p>
               </div>

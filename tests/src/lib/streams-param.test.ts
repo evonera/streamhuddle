@@ -1,6 +1,6 @@
-import { describe, expect, test } from "vitest"
+import { describe, expect, it, test } from "vitest"
 
-import { parseStreamsParam, serializeStreamsParam, MAX_GRID_STREAMS } from "../../../src/lib/streams-param"
+import { channelInputToStreamsParam, parseStreamsParam, serializeStreamsParam, MAX_GRID_STREAMS } from "../../../src/lib/streams-param"
 
 describe("parseStreamsParam", () => {
   test("parses platform-prefixed entries", () => {
@@ -72,5 +72,27 @@ describe("serializeStreamsParam", () => {
 
   test("readable entries stay unencoded", () => {
     expect(serializeStreamsParam([{ platform: "twitch", username: "xqc" }])).toBe("twitch:xqc")
+  })
+})
+
+describe("channelInputToStreamsParam", () => {
+  it("turns names, prefixes, and platform URLs into a streams param", () => {
+    expect(
+      channelInputToStreamsParam(
+        "xQc, @shroud\nkick:adinross https://www.twitch.tv/Pokimane https://kick.com/Trainwreckstv youtube.com/watch?v=abc123 https://youtu.be/def456",
+      ),
+    ).toBe(
+      "twitch:xqc,twitch:shroud,kick:adinross,twitch:pokimane,kick:trainwreckstv,youtube:abc123,youtube:def456",
+    )
+  })
+
+  it("drops unrecognised entries and duplicates", () => {
+    expect(channelInputToStreamsParam("xqc xqc https://example.com/foo !!!")).toBe("twitch:xqc")
+    expect(channelInputToStreamsParam("   ")).toBe("")
+  })
+
+  it("round-trips through parseStreamsParam", () => {
+    const parsed = parseStreamsParam(channelInputToStreamsParam("kick:x https://www.youtube.com/live/LIVEID"))
+    expect(parsed.map((p) => `${p.platform}:${p.channel}`)).toEqual(["kick:x", "youtube:LIVEID"])
   })
 })

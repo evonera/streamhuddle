@@ -90,7 +90,7 @@
     "better-auth": "~1.6.34",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "convex": "^1.42.2",
+    "convex": "^1.51.0",
     "convex-helpers": "^0.1.120",
     "input-otp": "^1.4.2",
     "motion": "^12.42.2",
