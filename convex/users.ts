@@ -86,6 +86,22 @@ export const getUser = internalQuery({
  */
 export const getUserByAuthId = internalQuery({
   args: { authId: v.string() },
+  returns: v.union(
+    v.object({
+      _id: v.id("users"),
+      _creationTime: v.number(),
+      authId: v.string(),
+      bio: v.optional(v.string()),
+      avatar: v.optional(v.id("_storage")),
+      avatarUploadPending: v.optional(v.boolean()),
+      isPro: v.optional(v.boolean()),
+      dodoCustomerId: v.optional(v.string()),
+      role: v.optional(v.string()),
+      favoriteStreamer: v.optional(v.string()),
+      updatedAt: v.number(),
+    }),
+    v.null(),
+  ),
   handler: async (ctx, args) => {
     return await ctx.db
       .query("users")
@@ -236,6 +252,7 @@ export const upgradeToPro = internalMutation({
   args: {
     dodoCustomerId: v.string(),
   },
+  returns: v.null(),
   handler: async (ctx, args) => {
     // Find the user with this customer ID (set by identify function)
     const user = await ctx.db
@@ -249,5 +266,6 @@ export const upgradeToPro = internalMutation({
         updatedAt: Date.now(),
       })
     }
+    return null
   },
 })

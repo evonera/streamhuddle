@@ -16,6 +16,6 @@ export const Route = createFileRoute('/university')({
   // The Streamer University event is over: keep the URL alive for backlinks
   // but send everyone to the live roster.
   beforeLoad: () => {
-    throw redirect({ to: "/roster" })
+    throw redirect({ to: "/roster", statusCode: 301 })
   },
 })

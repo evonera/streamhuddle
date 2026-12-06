@@ -20,7 +20,7 @@ export const Route = createFileRoute('/blog/$slug')({
   head: ({ loaderData }) => {
     if (!loaderData) return { meta: [] }
     const url = `${SITE_URL}/blog/${loaderData.slug}`
-    const title = `${loaderData.title} — ${SITE_NAME} Blog`
+    const title = loaderData.title.includes(SITE_NAME) ? loaderData.title : `${loaderData.title} — ${SITE_NAME}`
     const image = loaderData.thumbnail ?? '/og.png'
     const jsonLd = {
       '@context': 'https://schema.org',
@@ -96,7 +96,7 @@ function BlogPostComponent() {
               </h1>
               <div className="flex items-center gap-4 text-muted-foreground">
                 <time className="text-sm font-medium">
-                  {new Date(post.date).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
+                  {new Date(post.date).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })}
                 </time>
                 {post.tags && post.tags.length > 0 && (
                   <div className="flex gap-2">

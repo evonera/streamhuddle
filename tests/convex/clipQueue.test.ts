@@ -114,6 +114,64 @@ describe("clip queue submission and multi-creator boundaries", () => {
     await expect(t.query(api.clipQueue.getLiveQueueMulti, { creatorIds: Array.from({ length: 31 }, () => firstCreator) })).rejects.toThrow("up to 30")
     await expect(t.mutation(api.clipQueue.submitClip, { creatorId: firstCreator, clipUrl, title: "No auth" })).rejects.toThrow(/AUTH_1001/)
   })
+
+  test("public queue projections omit submitterId and internal fields", async () => {
+    const t = initConvexTest()
+    const { asUser } = await seedAuthedUser(t)
+    const creatorId = await t.run(ctx => ctx.db.insert("creators", { platform: "twitch", username: "proj-owner" }))
+    await asUser.mutation(api.clipQueue.submitClip, {
+      creatorId,
+      clipUrl: "https://clips.twitch.tv/ProjectedClip",
+      title: "Projected clip",
+    })
+
+    for (const row of [
+      ...(await t.query(api.clipQueue.getLiveQueue, { creatorId })),
+      ...(await asUser.query(api.clipQueue.getLiveQueue, { creatorId })),
+    ]) {
+      expect(row).not.toHaveProperty("submitterId")
+      expect(row).not.toHaveProperty("creatorId")
+      expect(row).not.toHaveProperty("status")
+      expect(row).not.toHaveProperty("_creationTime")
+      expect(Object.keys(row).toSorted()).toEqual([
+        "_id",
+        "clipUrl",
+        "createdAt",
+        "hasVoted",
+        "submitterName",
+        "title",
+        "upvotes",
+      ])
+    }
+
+    for (const row of [
+      ...(await t.query(api.clipQueue.getLiveQueueMulti, { creatorIds: [creatorId] })),
+      ...(await asUser.query(api.clipQueue.getLiveQueueMulti, { creatorIds: [creatorId] })),
+    ]) {
+      expect(row).not.toHaveProperty("submitterId")
+      expect(row).not.toHaveProperty("creatorId")
+      expect(row).not.toHaveProperty("status")
+      expect(row).not.toHaveProperty("_creationTime")
+      expect(row).toHaveProperty("votedItemId")
+    }
+  })
+
+  test("submitClip rejects a deleted or missing creator", async () => {
+    const t = initConvexTest()
+    const { asUser } = await seedAuthedUser(t)
+    const deletedCreatorId = await t.run(async (ctx) => {
+      const id = await ctx.db.insert("creators", { platform: "twitch", username: "gone" })
+      await ctx.db.delete(id)
+      return id
+    })
+    await expect(
+      asUser.mutation(api.clipQueue.submitClip, {
+        creatorId: deletedCreatorId,
+        clipUrl: "https://clips.twitch.tv/MissingCreator",
+        title: "Orphan clip",
+      }),
+    ).rejects.toThrow("Creator not found")
+  })
 })
 
 describe("clip queue vote cleanup", () => {

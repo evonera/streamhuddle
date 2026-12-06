@@ -1,6 +1,7 @@
 import { internalAction, internalMutation, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
+import { creatorReturnValidator } from "./validators";
 
 export const syncTwitchAvatars = internalAction({
   args: {},
@@ -46,8 +47,9 @@ export const syncTwitchAvatars = internalAction({
 
 export const getAllCreators = internalQuery({
   args: {},
+  returns: v.array(creatorReturnValidator),
   handler: async (ctx) => {
-    return await ctx.db.query("creators").collect();
+    return await ctx.db.query("creators").take(1000);
   }
 });
 
@@ -58,9 +60,11 @@ export const commitAvatars = internalMutation({
       avatarUrl: v.string()
     }))
   },
+  returns: v.null(),
   handler: async (ctx, args) => {
     for (const update of args.updates) {
       await ctx.db.patch(update.id, { avatarUrl: update.avatarUrl });
     }
+    return null;
   }
 });

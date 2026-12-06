@@ -270,6 +270,8 @@ export default function Hero() {
                         <BgFrame
                             imageUrl="/hero/2.jpg"
                             alt="StreamHuddle grid showing several live streams playing side by side"
+                            width={1376}
+                            height={768}
                             className="bg-background w-full border-white/10 shadow-2xl overflow-hidden"
                         />
                     </motion.div>

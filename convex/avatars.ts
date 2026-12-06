@@ -13,6 +13,12 @@ const ORPHAN_GRACE = 60 * 60_000
 
 export const beginUpload = internalMutation({
   args: {},
+  returns: v.union(
+    v.object({ status: v.literal("unauthorized") }),
+    v.object({ status: v.literal("busy") }),
+    v.object({ status: v.literal("limited"), retryAfter: v.number() }),
+    v.object({ status: v.literal("ready"), uploadId: v.id("avatarUploads") }),
+  ),
   handler: async (ctx) => {
     const user = await safeGetAuthenticatedUser(ctx)
     if (!user) return { status: "unauthorized" as const }

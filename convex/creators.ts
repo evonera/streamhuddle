@@ -1,6 +1,7 @@
 import { v } from "convex/values"
 import { query } from "./_generated/server"
 import { normalizeUsername } from "./constants"
+import { creatorReturnValidator } from "./validators"
 
 /**
  * Look up a creator by platform and username.
@@ -16,6 +17,7 @@ export const getByUsername = query({
     ),
     username: v.string(),
   },
+  returns: v.union(creatorReturnValidator, v.null()),
   handler: async (ctx, args) => {
     return await ctx.db
       .query("creators")

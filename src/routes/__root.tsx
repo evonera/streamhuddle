@@ -92,7 +92,11 @@ export const Route = createRootRouteWithContext<{
       token,
     }
   },
-  head: () => ({
+  head: ({ matches }) => {
+    const isNotFound = matches.some(
+      (m) => m.status === "notFound" || Reflect.get(m, "_notFound") === true,
+    )
+    return {
     meta: [
       { charSet: "utf-8" },
       {
@@ -106,11 +110,16 @@ export const Route = createRootRouteWithContext<{
       // Search Console (HTML-tag method for https://streamhuddle.pages.dev/) and Bing Webmaster Tools.
       { name: "google-site-verification", content: "DyvqQ5ODUM_ZLJ8EyQVcrl-2cRTo93J-PYFalBPVAqM" },
       { name: "msvalidate.01", content: "BEB28434FB3E22C840AE52896F392852" },
-      ...seo({
-        title: SITE_TITLE,
-        description: SITE_DESCRIPTION,
-        image: "/og.png",
-      }),
+      ...(isNotFound
+        ? [
+            { title: `Page not found · ${SITE_NAME}` },
+            { name: "robots", content: "noindex" },
+          ]
+        : seo({
+            title: SITE_TITLE,
+            description: SITE_DESCRIPTION,
+            image: "/og.png",
+          })),
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -138,7 +147,8 @@ export const Route = createRootRouteWithContext<{
           ]
         : []),
     ],
-  }),
+  }
+  },
   errorComponent: DefaultCatchBoundary,
   notFoundComponent: NotFound,
   shellComponent: RootDocument,

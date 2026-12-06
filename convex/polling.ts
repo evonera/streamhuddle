@@ -135,19 +135,40 @@ export const getUpcomingTargets = internalQuery({
   },
 });
 
-/** Expensive read: active events → roster → creator docs. */
+const MAX_ACTIVE_EVENTS = 100;
+const MAX_ROSTER_PER_EVENT = 1000;
+const MAX_ACTIVE_POLL_CREATORS = 2000;
+const CREATOR_READ_BATCH_SIZE = 100;
+
+/** Bounded, batched read: active events → roster → creator docs. */
 async function loadActiveCreators(ctx: QueryCtx): Promise<Array<Doc<"creators">>> {
   const events = await ctx.db
     .query("events")
     .withIndex("by_active", (q) => q.eq("isActive", true))
-    .collect();
+    .take(MAX_ACTIVE_EVENTS);
   const rosters = await Promise.all(
-    events.map((e) => ctx.db.query("roster").withIndex("by_event", (q) => q.eq("eventId", e._id)).collect()),
+    events.map((e) =>
+      ctx.db
+        .query("roster")
+        .withIndex("by_event", (q) => q.eq("eventId", e._id))
+        .take(MAX_ROSTER_PER_EVENT),
+    ),
   );
-  const creatorIds = Array.from(new Set(rosters.flat().map((r) => r.creatorId)));
-  return (await Promise.all(creatorIds.map((id) => ctx.db.get(id)))).filter(
-    (c): c is Doc<"creators"> => c !== null,
-  );
+  const allCreatorIds = Array.from(new Set(rosters.flat().map((r) => r.creatorId)));
+  if (allCreatorIds.length > MAX_ACTIVE_POLL_CREATORS) {
+    console.warn(`Active poll creators (${allCreatorIds.length}) exceeded cap ${MAX_ACTIVE_POLL_CREATORS}; truncating.`);
+  }
+  const creatorIds = allCreatorIds.slice(0, MAX_ACTIVE_POLL_CREATORS);
+  const creators: Array<Doc<"creators">> = [];
+  for (let i = 0; i < creatorIds.length; i += CREATOR_READ_BATCH_SIZE) {
+    const batch = await Promise.all(
+      creatorIds.slice(i, i + CREATOR_READ_BATCH_SIZE).map((id) => ctx.db.get(id)),
+    );
+    for (const c of batch) {
+      if (c !== null) creators.push(c);
+    }
+  }
+  return creators;
 }
 
 /** Rebuild path: run the expensive read, then cache the compact target lists

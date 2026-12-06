@@ -99,6 +99,7 @@ export const { onCreate, onDelete } = authComponent.triggersApi()
 /** Remove app-owned data in bounded batches after Better Auth deletes an identity. */
 export const cleanupDeletedUserData = internalMutation({
   args: { userId: v.union(v.id("users"), v.null()), authId: v.string() },
+  returns: v.null(),
   handler: async (ctx, { userId, authId }) => {
     const batchSize = 25
     const reschedule = async () => {

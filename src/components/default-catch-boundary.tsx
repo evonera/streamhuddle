@@ -22,10 +22,10 @@ export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
   })
 
   useEffect(() => {
-    if (import.meta.env.DEV) console.error("DefaultCatchBoundary:", error)
+    console.error("DefaultCatchBoundary:", error)
   }, [error])
 
-  const message = error instanceof Error ? error.message : "An unexpected error occurred."
+  const message = "An unexpected error occurred. Please try again."
 
   return (
     <div className="mx-auto flex min-h-svh w-full max-w-2xl items-center p-6">
