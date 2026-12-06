@@ -1,4 +1,4 @@
-import { useQuery, useMutation } from "convex/react"
+import { useConvexAuth, useMutation, useQuery } from "convex/react"
 import { api } from "@convex/_generated/api"
 import type { Id } from "@convex/_generated/dataModel"
 import { motion, AnimatePresence } from "motion/react"
@@ -8,7 +8,7 @@ interface ClipQueueWidgetProps {
   creatorId: Id<"creators">
 }
 
-function QueueHeader({ title, count }: { title: string; count: number }) {
+function QueueHeader({ title, count }: { title: string; count?: number }) {
   return (
     <div className="flex items-center gap-2">
       <span className="text-muted-foreground text-xs font-bold tracking-widest uppercase font-mono">
@@ -16,7 +16,7 @@ function QueueHeader({ title, count }: { title: string; count: number }) {
       </span>
       <span className="h-px flex-1 bg-border" />
       <span className="bg-primary/15 text-primary text-[10px] font-mono font-bold tracking-widest px-2 py-0.5 rounded">
-        {count} {count === 1 ? "clip" : "clips"}
+        {count === undefined ? "…" : `${count} ${count === 1 ? "clip" : "clips"}`}
       </span>
     </div>
   )
@@ -47,6 +47,7 @@ function QueueThumbnail({ thumbnailUrl }: { thumbnailUrl?: string }) {
  * Powered by Convex's reactive queries — updates instantly when data changes.
  */
 export function ClipQueueWidget({ creatorId }: ClipQueueWidgetProps) {
+  const { isAuthenticated } = useConvexAuth()
   const queue = useQuery(api.clipQueue.getLiveQueue, { creatorId })
   const upvote = useMutation(api.clipQueue.upvoteClip)
 
@@ -54,7 +55,7 @@ export function ClipQueueWidget({ creatorId }: ClipQueueWidgetProps) {
     return (
       <div>
         <div className="mb-6">
-          <QueueHeader title="Clip Queue" count={0} />
+          <QueueHeader title="Clip Queue" />
         </div>
         <div className="border border-border bg-card rounded-lg px-4 py-8 text-center text-xs text-muted-foreground font-mono">
           Loading clip queue…
@@ -125,8 +126,9 @@ export function ClipQueueWidget({ creatorId }: ClipQueueWidgetProps) {
                 aria-label={`${item.hasVoted ? "Remove upvote for" : "Upvote"} ${item.title}`}
                 aria-pressed={item.hasVoted}
                 onClick={() => {
-                  upvote({ queueItemId: item._id }).catch(() => {
-                    toast.error("Sign in to upvote clips.")
+                  upvote({ queueItemId: item._id }).catch((err) => {
+                    console.error("Failed to upvote clip", err)
+                    toast.error(isAuthenticated ? "Unable to update vote. Please try again." : "Sign in to upvote clips.")
                   })
                 }}
                 className={`flex flex-col items-center justify-center gap-0.5 min-w-10 min-h-10 px-2.5 py-1.5 border rounded transition-all group shrink-0 ${
@@ -173,6 +175,7 @@ interface MultiClipQueueWidgetProps {
  * deduplicated by URL, and sorted by a combined upvote total.
  */
 export function MultiClipQueueWidget({ creatorIds }: MultiClipQueueWidgetProps) {
+  const { isAuthenticated } = useConvexAuth()
   const queue = useQuery(
     api.clipQueue.getLiveQueueMulti,
     creatorIds.length > 0 ? { creatorIds } : "skip",
@@ -183,7 +186,7 @@ export function MultiClipQueueWidget({ creatorIds }: MultiClipQueueWidgetProps) 
     <div className="flex flex-col h-full bg-card text-card-foreground">
       {/* Header */}
       <div className="p-3 border-b border-border shrink-0">
-        <QueueHeader title="Global Leaderboard" count={queue?.length ?? 0} />
+        <QueueHeader title="Global Leaderboard" count={creatorIds.length === 0 ? 0 : queue?.length} />
       </div>
 
       {/* Queue Items / States */}
@@ -241,8 +244,9 @@ export function MultiClipQueueWidget({ creatorIds }: MultiClipQueueWidgetProps) 
                   aria-label={`${item.hasVoted ? "Remove upvote for" : "Upvote"} ${item.title}`}
                   aria-pressed={item.hasVoted}
                   onClick={() => {
-                    upvote({ queueItemId: item.votedItemId || item._id }).catch(() => {
-                      toast.error("Sign in to upvote clips.")
+                    upvote({ queueItemId: item.votedItemId || item._id }).catch((err) => {
+                      console.error("Failed to upvote clip", err)
+                      toast.error(isAuthenticated ? "Unable to update vote. Please try again." : "Sign in to upvote clips.")
                     })
                   }}
                   className={`flex flex-col items-center justify-center gap-0.5 w-10 h-10 border rounded transition-all group shrink-0 ${
