@@ -1,13 +1,47 @@
 import { v } from "convex/values"
 
 import { internal } from "./_generated/api"
-import type { Id } from "./_generated/dataModel"
+import type { Doc, Id } from "./_generated/dataModel"
 import { internalMutation } from "./_generated/server"
 import type { MutationCtx } from "./_generated/server"
 import type { AuthUser } from "./functions"
 import { authMutation, optionalAuthQuery } from "./functions"
 import { rateLimitWithThrow } from "./rateLimit"
 import { getLinkedTwitchId } from "./twitchAccount"
+
+const publicClipQueueFields = {
+  _id: v.id("clipQueue"),
+  submitterName: v.string(),
+  clipUrl: v.string(),
+  thumbnailUrl: v.optional(v.string()),
+  title: v.string(),
+  upvotes: v.number(),
+  createdAt: v.number(),
+  hasVoted: v.boolean(),
+}
+
+const publicClipQueueItemValidator = v.object(publicClipQueueFields)
+
+const publicMultiClipQueueItemValidator = v.object({
+  ...publicClipQueueFields,
+  votedItemId: v.union(v.id("clipQueue"), v.null()),
+})
+
+function projectPublicClipItem(
+  item: Pick<Doc<"clipQueue">, "_id" | "submitterName" | "clipUrl" | "thumbnailUrl" | "title" | "upvotes" | "createdAt">,
+  hasVoted: boolean,
+) {
+  return {
+    _id: item._id,
+    submitterName: item.submitterName,
+    clipUrl: item.clipUrl,
+    thumbnailUrl: item.thumbnailUrl,
+    title: item.title,
+    upvotes: item.upvotes,
+    createdAt: item.createdAt,
+    hasVoted,
+  }
+}
 
 async function isVerifiedStreamer(
   ctx: MutationCtx,
@@ -32,6 +66,7 @@ async function isVerifiedStreamer(
  */
 export const getLiveQueue = optionalAuthQuery({
   args: { creatorId: v.id("creators") },
+  returns: v.array(publicClipQueueItemValidator),
   handler: async (ctx, args) => {
     const items = await ctx.db
       .query("clipQueue")
@@ -44,7 +79,7 @@ export const getLiveQueue = optionalAuthQuery({
     const sorted = items.toSorted((a, b) => b.upvotes - a.upvotes)
 
     if (!ctx.user) {
-      return sorted.map(item => ({ ...item, hasVoted: false }))
+      return sorted.map(item => projectPublicClipItem(item, false))
     }
 
     return await Promise.all(
@@ -55,7 +90,7 @@ export const getLiveQueue = optionalAuthQuery({
             q.eq("queueItemId", item._id).eq("userId", ctx.user!._id)
           )
           .first()
-        return { ...item, hasVoted: !!vote }
+        return projectPublicClipItem(item, !!vote)
       })
     )
   },
@@ -68,6 +103,7 @@ export const getLiveQueue = optionalAuthQuery({
  */
 export const getLiveQueueMulti = optionalAuthQuery({
   args: { creatorIds: v.array(v.id("creators")) },
+  returns: v.array(publicMultiClipQueueItemValidator),
   handler: async (ctx, args) => {
     if (args.creatorIds.length > 30) throw new Error("A queue can include up to 30 creators.")
     const creatorIds = [...new Set(args.creatorIds)]
@@ -84,12 +120,13 @@ export const getLiveQueueMulti = optionalAuthQuery({
     const allClips = allClipsNested.flat()
 
     // 2. Cross-Stream Deduplication (Merge by URL)
-    const mergedClipsMap = new Map()
+    type MergedClip = Doc<"clipQueue"> & { _sourceItemIds: Array<Id<"clipQueue">> }
+    const mergedClipsMap = new Map<string, MergedClip>()
     
     for (const clip of allClips) {
-      if (mergedClipsMap.has(clip.clipUrl)) {
+      const existing = mergedClipsMap.get(clip.clipUrl)
+      if (existing) {
         // If it already exists, combine the upvotes
-        const existing = mergedClipsMap.get(clip.clipUrl)
         existing.upvotes += clip.upvotes
         // Combine submitter names if different
         if (!existing.submitterName.includes(clip.submitterName)) {
@@ -111,10 +148,10 @@ export const getLiveQueueMulti = optionalAuthQuery({
       .slice(0, 50)
 
     if (!ctx.user) {
-      return sorted.map(item => {
-        const { _sourceItemIds, ...rest } = item
-        return { ...rest, hasVoted: false, votedItemId: null }
-      })
+      return sorted.map(item => ({
+        ...projectPublicClipItem(item, false),
+        votedItemId: null,
+      }))
     }
 
     // 4. Resolve `hasVoted` for the authenticated user using a single flat batch
@@ -132,17 +169,14 @@ export const getLiveQueueMulti = optionalAuthQuery({
     
     // Create a set of all queueItemIds the user has actually voted on
     const votedSourceIds = new Set(
-      votes.filter(vote => vote !== null).map(v => v!.queueItemId)
+      votes.filter(vote => vote !== null).map(v => v.queueItemId)
     )
 
     return sorted.map(item => {
       // Identify the exact source clip the user voted on
       const votedItemId = item._sourceItemIds.find((id: Id<"clipQueue">) => votedSourceIds.has(id)) || null
-      
-      const { _sourceItemIds, ...rest } = item
       return { 
-        ...rest, 
-        hasVoted: !!votedItemId, 
+        ...projectPublicClipItem(item, !!votedItemId),
         votedItemId // Frontend uses this to toggle the specific vote
       }
     })
@@ -166,6 +200,7 @@ export const submitClip = authMutation({
     thumbnailUrl: v.optional(v.string()),
     submitterTwitchName: v.optional(v.string()),
   },
+  returns: v.id("clipQueue"),
   handler: async (ctx, args) => {
     if (args.clipUrl.length > 2048) throw new Error("Clip URL is too long")
     if (args.title.trim().length < 1 || args.title.length > 120) throw new Error("Clip title must be 1–120 characters")
@@ -186,7 +221,8 @@ export const submitClip = authMutation({
 
     // Determine correct submitter name
     const creator = await ctx.db.get(args.creatorId)
-    const isStreamer = creator ? await isVerifiedStreamer(ctx, creator, ctx.user) : false
+    if (!creator) throw new Error("Creator not found")
+    const isStreamer = await isVerifiedStreamer(ctx, creator, ctx.user)
     
     const submitterName = (isStreamer && args.submitterTwitchName) 
       ? args.submitterTwitchName 
@@ -227,6 +263,7 @@ export const submitClip = authMutation({
  */
 export const upvoteClip = authMutation({
   args: { queueItemId: v.id("clipQueue") },
+  returns: v.object({ voted: v.boolean() }),
   handler: async (ctx, args) => {
     await rateLimitWithThrow(ctx, "userAction", ctx.user._id.toString())
 
@@ -275,6 +312,7 @@ export const setClipStatus = authMutation({
       v.literal("pending")
     ),
   },
+  returns: v.null(),
   handler: async (ctx, args) => {
     await rateLimitWithThrow(ctx, "userAction", ctx.user._id.toString())
     const item = await ctx.db.get(args.queueItemId)
@@ -290,6 +328,7 @@ export const setClipStatus = authMutation({
     }
 
     await ctx.db.patch(args.queueItemId, { status: args.status })
+    return null
   },
 })
 
@@ -301,6 +340,7 @@ export const deleteClip = authMutation({
   args: {
     queueItemId: v.id("clipQueue"),
   },
+  returns: v.null(),
   handler: async (ctx, args) => {
     await rateLimitWithThrow(ctx, "userAction", ctx.user._id.toString())
     const item = await ctx.db.get(args.queueItemId)
@@ -320,6 +360,7 @@ export const deleteClip = authMutation({
     await ctx.scheduler.runAfter(0, internal.clipQueue.deleteVotesForItem, {
       queueItemId: args.queueItemId,
     })
+    return null
   },
 })
 

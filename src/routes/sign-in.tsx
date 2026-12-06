@@ -514,7 +514,7 @@ function UnauthedView({ setPhase, defaultMode }: { setPhase: (phase: AuthPhase) 
                       setServerError("")
                       setPhase({ kind: "reset-request" })
                     }}
-                    className="-mt-1 self-start text-xs text-muted-foreground hover:text-foreground"
+                    className="-mt-1 -mx-1 inline-flex min-h-8 items-center self-start px-1 py-1 text-xs text-muted-foreground hover:text-foreground"
                   >
                     Forgot password?
                   </button>

@@ -55,6 +55,8 @@ const SECURITY_HEADERS = {
   "x-content-type-options": "nosniff",
   "x-frame-options": "DENY",
   "content-security-policy": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+  "content-security-policy-report-only":
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://player.twitch.tv https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https: wss:; frame-src https:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
   "referrer-policy": "strict-origin-when-cross-origin",
   "permissions-policy": "camera=(), microphone=(), geolocation=()",
   "cross-origin-opener-policy": "same-origin-allow-popups",

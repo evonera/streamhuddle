@@ -2,7 +2,7 @@ import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { getRequest, setResponseStatus } from '@tanstack/react-start/server'
 import { useEffect, useState } from 'react'
-import { SITE_URL } from '@/lib/site'
+import { SITE_LOCALE, SITE_NAME, SITE_URL } from '@/lib/site'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { requestStreamerProfile } from '@/lib/streamer-profile.server'
@@ -52,11 +52,15 @@ export const Route = createFileRoute('/streamer/$username')({
       ? `${user.displayName} is live playing ${stream.gameName} with ${stream.viewerCount.toLocaleString()} viewers. Watch now on StreamHuddle.`
       : user.description || `Watch ${user.displayName}'s streams on StreamHuddle. Multi-stream viewing for everyone.`
     const image = user.profileImageUrl
+    const profileUrl = new URL(`/streamer/${encodeURIComponent(user.login.toLowerCase())}`, SITE_URL).toString()
 
     return {
       meta: [
         { title },
         { name: 'description', content: description },
+        { property: 'og:site_name', content: SITE_NAME },
+        { property: 'og:locale', content: SITE_LOCALE },
+        { property: 'og:url', content: profileUrl },
         { property: 'og:title', content: title },
         { property: 'og:description', content: description },
         { property: 'og:image', content: image },
@@ -67,7 +71,7 @@ export const Route = createFileRoute('/streamer/$username')({
         { name: 'twitter:image', content: image },
       ],
       links: [
-        { rel: 'canonical', href: new URL(`/streamer/${encodeURIComponent(user.login.toLowerCase())}`, SITE_URL).toString() },
+        { rel: 'canonical', href: profileUrl },
       ],
     }
   },
@@ -335,7 +339,7 @@ function StreamerProfilePage() {
                   href={`https://twitch.tv/${user.login}/clips`}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-xs text-muted-foreground font-mono hover:text-foreground transition-colors"
+                  className="inline-flex min-h-8 items-center px-1 -mx-1 py-1 text-xs text-muted-foreground font-mono hover:text-foreground transition-colors"
                 >
                   See all on Twitch →
                 </a>

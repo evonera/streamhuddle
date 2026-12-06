@@ -117,7 +117,7 @@ type PreloadedUser = AuthUser | null
 function ProfileContent({ preloadedUser }: { preloadedUser: PreloadedUser }) {
   const { data: user, isPending } = useQuery(api.users.getMe)
   const navigate = useNavigate()
-  const { data: layouts } = useQuery(api.roster.getUserLayouts)
+  const { data: layouts } = useQuery(api.roster.getUserLayouts, {})
   const { data: hasPassword } = useQuery(api.auth.hasPassword)
   const updateProfile = useMutation(api.users.updateProfile)
   const deleteAvatarMutation = useMutation(api.users.deleteAvatar)
@@ -652,7 +652,7 @@ function ProfileContent({ preloadedUser }: { preloadedUser: PreloadedUser }) {
               </div>
               <div className="flex justify-between items-center p-3 rounded-md bg-muted/30">
                 <dt className="text-muted-foreground">Member since</dt>
-                <dd className="font-medium text-foreground">{new Date(currentUser._creationTime).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}</dd>
+                <dd className="font-medium text-foreground" suppressHydrationWarning>{new Date(currentUser._creationTime).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}</dd>
               </div>
             </dl>
           </CardContent>

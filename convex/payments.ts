@@ -52,6 +52,13 @@ export const createCheckout = action({
 
 export const getCheckoutUser = internalQuery({
   args: {},
+  returns: v.object({
+    _id: v.id("users"),
+    email: v.string(),
+    name: v.string(),
+    isPro: v.boolean(),
+    dodoCustomerId: v.optional(v.string()),
+  }),
   handler: async (ctx) => {
     const user = await requireAuthenticatedUser(ctx);
     return { _id: user._id, email: user.email, name: user.name,

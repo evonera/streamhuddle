@@ -180,6 +180,7 @@ export interface PricingTableOneProps extends VariantProps<
   className?: string;
   plans: Array<Plan>;
   title?: string;
+  titleAs?: "h1" | "h2";
   description?: string;
   onPlanSelect?: (planId: string) => void;
   disabledPlanIds?: Array<string>;
@@ -190,6 +191,7 @@ export function PricingTableOne({
   className,
   plans,
   title,
+  titleAs = "h2",
   description,
   onPlanSelect,
   disabledPlanIds = [],
@@ -197,6 +199,7 @@ export function PricingTableOne({
   size,
   theme = "minimal",
 }: PricingTableOneProps) {
+  const TitleTag = titleAs;
   return (
     <section className={cn(sectionVariants({ size, theme }), className)}>
       {/* Classic theme background elements */}
@@ -216,9 +219,9 @@ export function PricingTableOne({
               theme === "classic" && "text-center",
             )}
           >
-            <h2 className={cn(titleVariants({ size, theme }))}>
+            <TitleTag className={cn(titleVariants({ size, theme }))}>
               {title || "Pricing"}
-            </h2>
+            </TitleTag>
           </div>
 
           <div

@@ -82,3 +82,28 @@ export function validateFavoriteStreamer(favoriteStreamer: string): { valid: boo
 export function isAllowedAvatarMetadata(size: number, contentType?: string): boolean {
   return size <= 5 * 1024 * 1024 && ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(contentType ?? "")
 }
+
+/**
+ * Public creator document shape returned by roster and creator lookup queries.
+ */
+export const creatorReturnValidator = v.object({
+  _id: v.id("creators"),
+  _creationTime: v.number(),
+  platform: v.union(
+    v.literal("twitch"),
+    v.literal("youtube"),
+    v.literal("kick"),
+    v.literal("custom"),
+  ),
+  username: v.string(),
+  platformId: v.optional(v.string()),
+  avatarUrl: v.optional(v.string()),
+  description: v.optional(v.string()),
+  offlineImageUrl: v.optional(v.string()),
+  country: v.optional(v.string()),
+  language: v.optional(v.string()),
+  isLive: v.optional(v.boolean()),
+  viewerCount: v.optional(v.number()),
+  streamTitle: v.optional(v.string()),
+  categories: v.optional(v.array(v.string())),
+})

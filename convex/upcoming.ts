@@ -296,7 +296,7 @@ export const commitUpcoming = internalMutation({
         .withIndex("by_platform_and_username", (q) =>
           q.eq("platform", platform as "twitch" | "youtube" | "kick").eq("username", username),
         )
-        .collect();
+        .take(100);
       await Promise.all(existing.map((row) => ctx.db.delete(row._id)));
     }
     for (const e of args.events) {

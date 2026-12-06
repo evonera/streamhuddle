@@ -60,7 +60,7 @@ function BlogComponent() {
                     {post.description}
                   </p>
                   <time className="block text-sm font-medium text-muted-foreground pt-4 mt-auto border-t border-border/50">
-                    {new Date(post.date).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
+                    {new Date(post.date).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })}
                   </time>
                 </CardContent>
               </Card>

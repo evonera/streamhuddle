@@ -269,7 +269,7 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
     category: selectedCategory
   })
   
-  const userLayouts = useQuery(api.roster.getUserLayouts)
+  const userLayouts = useQuery(api.roster.getUserLayouts, {})
   const discoverLayouts = useQuery(api.roster.getDiscoverStreamLists)
   
   // Combine user layouts and discover layouts, avoiding duplicates (user layouts take precedence)
@@ -699,7 +699,7 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
           <div className="fixed md:relative top-0 left-0 md:top-auto md:left-auto z-[70] md:z-40 w-[85vw] max-w-[320px] md:w-80 shrink-0 h-full md:h-[calc(100dvh-1rem)] flex flex-col gap-4 bg-card border-r md:border border-border md:rounded-xl p-4 shadow-2xl md:shadow-xl">
           <div className="flex items-center justify-between pb-2 border-b border-border">
             <h2 className="font-bold text-foreground">Roster</h2>
-            <button type="button" aria-label="Close roster sidebar" onClick={() => setLeftSidebarOpen(false)} className="text-muted-foreground hover:text-foreground">
+            <button type="button" aria-label="Close roster sidebar" onClick={() => setLeftSidebarOpen(false)} className="inline-flex items-center justify-center min-h-8 min-w-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">
               <HugeiconsIcon icon={PanelLeftCloseIcon} size={20} />
             </button>
           </div>
@@ -773,7 +773,7 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
           <div id="roster-controls" aria-label="Roster controls" className={cn("flex flex-wrap max-md:max-h-[45dvh] max-md:overflow-y-auto items-center justify-between bg-card/50 backdrop-blur-md border border-border rounded-xl px-3 md:px-4 py-2 shrink-0 shadow-sm gap-3", !mobileControlsOpen && "max-md:hidden")}>
           <div className="flex flex-wrap items-center gap-2">
             {!leftSidebarOpen && (
-              <button type="button" aria-label="Open roster sidebar" onClick={() => setLeftSidebarOpen(true)} className="hidden md:block text-muted-foreground hover:text-foreground">
+              <button type="button" aria-label="Open roster sidebar" onClick={() => setLeftSidebarOpen(true)} className="hidden md:inline-flex items-center justify-center min-h-8 min-w-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">
                 <HugeiconsIcon icon={PanelLeftOpenIcon} size={20} />
               </button>
             )}
@@ -1068,7 +1068,7 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
             {!rightSidebarOpen && (
               <>
                 <div className="hidden md:block h-4 w-px bg-border mx-1"></div>
-                <button type="button" aria-label="Open chat and clips sidebar" onClick={() => setRightSidebarOpen(true)} className="hidden md:block text-muted-foreground hover:text-foreground">
+                <button type="button" aria-label="Open chat and clips sidebar" onClick={() => setRightSidebarOpen(true)} className="hidden md:inline-flex items-center justify-center min-h-8 min-w-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">
                   <HugeiconsIcon icon={PanelRightOpenIcon} size={20} />
                 </button>
               </>
@@ -1169,11 +1169,11 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
           <div className="fixed md:relative top-0 right-0 md:top-auto md:right-auto z-[70] md:z-40 w-[85vw] max-w-[340px] md:w-80 shrink-0 h-full md:h-[calc(100dvh-1rem)] flex flex-col bg-card border-l md:border border-border md:rounded-xl shadow-2xl md:shadow-xl overflow-hidden">
             <Tabs defaultValue="chat" className="flex flex-col h-full">
               <div className="flex items-center justify-between p-2 border-b border-border bg-card/80 backdrop-blur shrink-0">
-                <TabsList className="bg-zinc-900 border border-border">
+                <TabsList className="bg-muted border border-border">
                   <TabsTrigger value="chat" className="text-xs px-3">Chat</TabsTrigger>
                   <TabsTrigger value="queue" className="text-xs px-3">Clips</TabsTrigger>
                 </TabsList>
-                <button type="button" aria-label="Close chat and clips sidebar" onClick={() => setRightSidebarOpen(false)} className="text-muted-foreground hover:text-foreground mr-1">
+                <button type="button" aria-label="Close chat and clips sidebar" onClick={() => setRightSidebarOpen(false)} className="inline-flex items-center justify-center min-h-8 min-w-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">
                   <HugeiconsIcon icon={PanelRightCloseIcon} size={18} />
                 </button>
               </div>
@@ -1220,7 +1220,7 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
               </TabsContent>
 
               {/* Clip Queue Tab Content */}
-              <TabsContent value="queue" className="flex-1 flex flex-col m-0 p-0 overflow-hidden outline-none data-[state=inactive]:hidden bg-[#141414]">
+              <TabsContent value="queue" className="flex-1 flex flex-col m-0 p-0 overflow-hidden outline-none data-[state=inactive]:hidden bg-card">
                 <MultiClipQueueWidget 
                   creatorIds={activeStreams
                     .filter(s => !s.id.startsWith("custom-")) // Only Convex creator IDs
@@ -1243,7 +1243,7 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
           <div className="bg-zinc-950 border border-zinc-800 rounded-xl w-full max-w-md p-6 shadow-2xl flex flex-col gap-4">
             <div className="flex items-center justify-between">
               <h3 id="streamhuddle-tour-title" className="font-bold text-lg text-foreground">{TOUR_STEPS[tourStep].title}</h3>
-              <button onClick={closeTour} aria-label="Close tour" className="text-muted-foreground hover:text-foreground">✕</button>
+              <button type="button" onClick={closeTour} aria-label="Close tour" className="inline-flex items-center justify-center min-h-8 min-w-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">✕</button>
             </div>
             <p className="text-sm text-muted-foreground leading-relaxed">{TOUR_STEPS[tourStep].body}</p>
             <div className="flex items-center gap-1.5">

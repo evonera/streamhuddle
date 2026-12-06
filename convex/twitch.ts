@@ -26,7 +26,7 @@ export const cacheTwitchToken = internalMutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     // Delete any existing tokens
-    const existing = await ctx.db.query("twitchTokens").collect();
+    const existing = await ctx.db.query("twitchTokens").take(50);
     for (const t of existing) {
       await ctx.db.delete(t._id);
     }

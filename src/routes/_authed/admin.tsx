@@ -113,7 +113,12 @@ function AdminRoute() {
             <HugeiconsIcon icon={UserGroupIcon} className="w-4 h-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-foreground">{stats?.totalCreators ?? "..."}</div>
+            <div className="text-2xl font-bold text-foreground">
+              {stats ? `${stats.totalCreators.toLocaleString()}${stats.totalCreatorsCapped ? "+" : ""}` : "..."}
+            </div>
+            {stats?.totalCreatorsCapped && (
+              <p className="text-xs text-muted-foreground mt-1">Capped at 1,000</p>
+            )}
           </CardContent>
         </Card>
 
@@ -123,7 +128,12 @@ function AdminRoute() {
             <HugeiconsIcon icon={RadioIcon} className="w-4 h-4 text-red-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-foreground">{stats?.currentlyLive ?? "..."}</div>
+            <div className="text-2xl font-bold text-foreground">
+              {stats ? `${stats.currentlyLive.toLocaleString()}${stats.currentlyLiveCapped ? "+" : ""}` : "..."}
+            </div>
+            {stats?.currentlyLiveCapped && (
+              <p className="text-xs text-muted-foreground mt-1">Capped at 1,000</p>
+            )}
           </CardContent>
         </Card>
 
@@ -133,7 +143,12 @@ function AdminRoute() {
             <HugeiconsIcon icon={Layout01Icon} className="w-4 h-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-foreground">{stats?.totalLayouts ?? "..."}</div>
+            <div className="text-2xl font-bold text-foreground">
+              {stats ? `${stats.totalLayouts.toLocaleString()}${stats.totalLayoutsCapped ? "+" : ""}` : "..."}
+            </div>
+            {stats?.totalLayoutsCapped && (
+              <p className="text-xs text-muted-foreground mt-1">Capped at 1,000</p>
+            )}
           </CardContent>
         </Card>
 
@@ -143,7 +158,12 @@ function AdminRoute() {
             <HugeiconsIcon icon={Activity01Icon} className="w-4 h-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-foreground">{stats?.totalUsers ?? "..."}</div>
+            <div className="text-2xl font-bold text-foreground">
+              {stats ? `${stats.totalUsers.toLocaleString()}${stats.totalUsersCapped ? "+" : ""}` : "..."}
+            </div>
+            {stats?.totalUsersCapped && (
+              <p className="text-xs text-muted-foreground mt-1">Capped at 1,000</p>
+            )}
           </CardContent>
         </Card>
       </div>

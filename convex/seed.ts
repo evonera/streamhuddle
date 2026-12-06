@@ -117,9 +117,10 @@ export const triggerSeed = internalAction({
 
 export const fixCategories = internalMutation({
   args: {},
+  returns: v.null(),
   handler: async (ctx) => {
-    const creators = await ctx.db.query("creators").collect();
-    const allRosters = await ctx.db.query("roster").collect();
+    const creators = await ctx.db.query("creators").take(2000);
+    const allRosters = await ctx.db.query("roster").take(5000);
     const rostersByCreator = new Map<string, Set<string>>();
     
     for (const r of allRosters) {
@@ -133,11 +134,13 @@ export const fixCategories = internalMutation({
       const categories: Array<string> = Array.from(rostersByCreator.get(c._id) || new Set<string>());
       await ctx.db.patch(c._id, { categories });
     }
+    return null;
   },
 });
 
 export const seedPremadeLists = internalAction({
   args: {},
+  returns: v.null(),
   handler: async (ctx) => {
     const lists = [
       {
@@ -189,6 +192,7 @@ export const seedPremadeLists = internalAction({
         creators: toInsert
       });
     }
+    return null;
   }
 });
 
@@ -199,6 +203,7 @@ export const commitPremadeList = internalMutation({
     authorName: v.string(),
     creators: v.array(v.any())
   },
+  returns: v.id("layouts"),
   handler: async (ctx, args) => {
     // Idempotency check: don't insert if layout with same name and authId exists
     const existingLayout = await ctx.db
@@ -247,7 +252,7 @@ export const commitPremadeList = internalMutation({
       }
     }
     
-    await ctx.db.insert("layouts", {
+    return await ctx.db.insert("layouts", {
       authId: "system_premade",
       name: args.name,
       views: args.views,

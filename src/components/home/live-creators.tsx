@@ -57,37 +57,48 @@ export default function LiveCreators() {
                                 viewport={{ once: true, margin: '-60px' }}
                                 transition={{ duration: 0.4, delay: i * 0.05 }}
                             >
-                                <Link
-                                    to="/roster"
-                                    search={{ streams: serializeStreamsParam([creator]) }}
-                                    className="group relative flex flex-col gap-2 p-3 border border-border bg-card hover:border-primary/40 hover:bg-muted transition-all duration-300 cursor-pointer"
-                                >
+                                <div className="group relative flex flex-col gap-2 p-3 border border-border bg-card hover:border-primary/40 hover:bg-muted transition-all duration-300">
                                     {/* Live badge */}
-                                    <div className="absolute top-2 right-2 flex items-center gap-1 bg-red-500 text-white text-[9px] font-bold px-1.5 py-0.5 uppercase font-mono z-10">
+                                    <div className="absolute top-2 right-2 flex items-center gap-1 bg-red-500 text-white text-[9px] font-bold px-1.5 py-0.5 uppercase font-mono z-10 pointer-events-none">
                                         <span className="w-1 h-1 rounded-full bg-white animate-pulse" />
                                         Live
                                     </div>
 
-                                    <div className="relative">
-                                        <img
-                                            src={creator.avatarUrl || `https://avatar.vercel.sh/${creator.username}`}
-                                            alt={creator.username}
-                                            className="w-full aspect-square object-cover bg-muted"
-                                        />
-                                        {/* Primary overlay on hover */}
-                                        <div className="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity" />
-                                    </div>
+                                    <Link
+                                        to="/roster"
+                                        search={{ streams: serializeStreamsParam([creator]) }}
+                                        className="flex flex-col gap-2 cursor-pointer"
+                                    >
+                                        <div className="relative">
+                                            <img
+                                                src={creator.avatarUrl || `https://avatar.vercel.sh/${creator.username}`}
+                                                alt={creator.username}
+                                                className="w-full aspect-square object-cover bg-muted"
+                                            />
+                                            {/* Primary overlay on hover */}
+                                            <div className="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                        </div>
 
-                                    <div>
-                                        <div className="text-foreground text-xs font-bold font-mono truncate">{creator.username}</div>
-                                        <div className="text-muted-foreground text-[10px] capitalize font-mono">{creator.platform}</div>
-                                        {creator.viewerCount && (
-                                            <div className="text-primary text-[10px] font-mono mt-0.5">
-                                                {creator.viewerCount.toLocaleString()} viewers
-                                            </div>
-                                        )}
-                                    </div>
-                                </Link>
+                                        <div>
+                                            <div className="text-foreground text-xs font-bold font-mono truncate">{creator.username}</div>
+                                            <div className="text-muted-foreground text-[10px] capitalize font-mono">{creator.platform}</div>
+                                            {creator.viewerCount && (
+                                                <div className="text-primary text-[10px] font-mono mt-0.5">
+                                                    {creator.viewerCount.toLocaleString()} viewers
+                                                </div>
+                                            )}
+                                        </div>
+                                    </Link>
+                                    {creator.platform === "twitch" && (
+                                        <Link
+                                            to="/streamer/$username"
+                                            params={{ username: creator.username.toLowerCase() }}
+                                            className="inline-flex items-center min-h-6 text-[10px] font-mono text-muted-foreground hover:text-primary transition-colors pt-1 border-t border-border/50"
+                                        >
+                                            Profile →
+                                        </Link>
+                                    )}
+                                </div>
                             </motion.div>
                         ))}
                     </div>

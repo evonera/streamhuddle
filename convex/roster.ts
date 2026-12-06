@@ -2,24 +2,7 @@ import { query, mutation } from "./_generated/server";
 import { v, ConvexError } from "convex/values";
 import { safeGetAuthenticatedUser } from "./auth";
 import { rateLimiter, rateLimitWithThrow } from "./rateLimit";
-
-// Added return validators to all functions per guidelines.
-const creatorReturnValidator = v.object({
-  _id: v.id("creators"),
-  _creationTime: v.number(),
-  platform: v.string(),
-  username: v.string(),
-  platformId: v.optional(v.string()),
-  avatarUrl: v.optional(v.string()),
-  description: v.optional(v.string()),
-  offlineImageUrl: v.optional(v.string()),
-  country: v.optional(v.string()),
-  language: v.optional(v.string()),
-  isLive: v.optional(v.boolean()),
-  viewerCount: v.optional(v.number()),
-  streamTitle: v.optional(v.string()),
-  categories: v.optional(v.array(v.string())),
-});
+import { creatorReturnValidator } from "./validators";
 
 export const getAllCreators = query({
   args: {
@@ -147,16 +130,20 @@ const layoutReturnValidator = v.object({
 });
 
 export const getUserLayouts = query({
-  args: {},
+  args: {
+    limit: v.optional(v.number()),
+  },
   returns: v.array(layoutReturnValidator),
-  handler: async (ctx) => {
+  handler: async (ctx, args) => {
     const user = await safeGetAuthenticatedUser(ctx);
     if (!user) return [];
-    
+
+    const limit = Math.min(Math.max(args.limit ?? 100, 1), 200);
     return await ctx.db
       .query("layouts")
       .withIndex("by_user", q => q.eq("authId", user.authId))
-      .collect();
+      .order("desc")
+      .take(limit);
   }
 });
 

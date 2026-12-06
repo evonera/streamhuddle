@@ -79,6 +79,7 @@ function PricingPage() {
         disabledPlanIds={checkingAccount || user?.isPro ? ["free", "pro"] : ["free"]}
         pendingPlanId={checkoutPending ? "pro" : undefined}
         title={user?.isPro ? "Your Lifetime Pro plan" : "Upgrade to Pro"}
+        titleAs="h1"
         description="Get unlimited custom layouts, eight premium themes, and an exclusive Pro badge with a one-time payment."
         onPlanSelect={handlePlanSelect}
         size="medium"
