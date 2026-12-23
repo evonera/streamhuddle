@@ -1,4 +1,4 @@
-import { useState, useEffect, useSyncExternalStore } from "react";
+import { useState, useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { StreamPlayer, type StreamData } from "./StreamPlayer";
 import { ChatBox } from "./ChatBox";
@@ -9,6 +9,7 @@ import VolumeMute01Icon from "@hugeicons/core-free-icons/VolumeMute01Icon";
 import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
 import GridIcon from "@hugeicons/core-free-icons/GridIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { fitGrid } from "@/lib/grid-fit";
 import { Empty, EmptyMedia, EmptyTitle, EmptyDescription } from "@/components/ui/empty";
 
 /** dnd-kit id for the droppable slot at a grid index. */
@@ -88,21 +89,8 @@ function CellDragHandle({ stream, onSelect, selectLabel, children }: {
   );
 }
 
-// Picks a column count that pairs with the flex-row renderer below so the
-// last (possibly partial) row always stretches to fill the width instead of
-// leaving empty cells.
-function getColumnsForCount(n: number): number {
-  if (n <= 1) return 1;
-  if (n === 2) return 2;
-  if (n === 3) return 3;   // single row — avoids an awkward 2+1 split
-  if (n === 4) return 2;   // 2x2
-  if (n <= 6) return 3;    // 5 -> 3+2, 6 -> 3+3
-  if (n <= 8) return 4;    // 7 -> 4+3, 8 -> 4+4
-  return Math.ceil(Math.sqrt(n));
-}
-
-// Phones get at most two columns that scroll vertically; a desktop-style
-// sqrt grid at 390px leaves cells too small to read or tap.
+// Phones get at most two columns that scroll vertically; fitting
+// every cell on a 390px screen leaves them too small to read or tap.
 const NARROW_QUERY = "(max-width: 767px)";
 function subscribeNarrow(onChange: () => void) {
   const mq = window.matchMedia(NARROW_QUERY);
@@ -115,6 +103,28 @@ function useNarrowViewport(): boolean {
     () => window.matchMedia(NARROW_QUERY).matches,
     () => false,
   );
+}
+
+/** Content-box size of an element, or null until it is measured. */
+function useElementSize() {
+  const [element, setElement] = useState<HTMLElement | null>(null);
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!element) return;
+    const css = getComputedStyle(element);
+    const padX = parseFloat(css.paddingLeft) + parseFloat(css.paddingRight);
+    const padY = parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
+    const measure = () => {
+      const width = element.clientWidth - padX;
+      const height = element.clientHeight - padY;
+      setSize((prev) => (prev?.width === width && prev.height === height ? prev : { width, height }));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [element]);
+  return [setElement, size] as const;
 }
 
 function chunkIntoRows<T>(items: Array<T>, cols: number): Array<Array<T>> {
@@ -170,6 +180,7 @@ export function StreamGrid({
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [manuallyUnmuted, setManuallyUnmuted] = useState<Set<string>>(new Set());
   const narrow = useNarrowViewport();
+  const [gridAreaRef, gridArea] = useElementSize();
 
   useEffect(() => {
     // Ensure there is always a focused stream if streams exist
@@ -191,9 +202,8 @@ export function StreamGrid({
     }
   }
 
-  const cols = narrow
-    ? Math.min(cells.length <= 2 ? 1 : 2, Math.max(cells.length, 1))
-    : getColumnsForCount(cells.length);
+  const fit = !narrow && gridArea ? fitGrid(cells.length, gridArea.width, gridArea.height) : null;
+  const cols = fit?.cols ?? Math.min(cells.length <= 2 ? 1 : 2, Math.max(cells.length, 1));
   const rows = chunkIntoRows(cells, cols);
   const laidOut = rows.flatMap(row => 
     row.map(cell => ({ ...cell, rowSize: row.length }))
@@ -290,17 +300,17 @@ export function StreamGrid({
           </button>
         </output>
       )}
-      <div className={`flex-1 relative p-1 ${narrow ? "overflow-y-auto" : "overflow-hidden flex items-center justify-center"}`}>
+      <div ref={gridAreaRef} className="flex-1 min-h-0 relative p-1 overflow-y-auto">
         
         {/* Flat Grid Container */}
-        <div className={narrow ? "flex flex-wrap gap-1" : "absolute inset-1 flex flex-wrap content-stretch gap-1"}>
+        <div className={narrow ? "flex flex-wrap gap-1" : "flex min-h-full flex-wrap content-center justify-center gap-1"}>
           <AnimatePresence mode="popLayout">
-            {laidOut.map(({ stream, gridIndex, rowSize }) => {
-              // On phones cells keep a 16:9 shape and the grid scrolls; on
-              // wider screens rows stretch to fill the available height.
+            {(narrow || fit) && laidOut.map(({ stream, gridIndex, rowSize }) => {
+              // Cells are always 16:9 so players are never cropped. Phones scroll
+              // full-width rows; wider screens get the largest size that fits.
               const style: React.CSSProperties = narrow
                 ? { flexBasis: `calc(${100 / rowSize}% - 4px)`, aspectRatio: "16 / 9", minHeight: stream && isOfflineStream(stream) ? 120 : undefined }
-                : { flexBasis: `calc(${100 / rowSize}% - 4px)` };
+                : { width: fit?.cellWidth, height: fit?.cellHeight };
               
               const reactKey = stream ? `${stream.id}-${stream.type || 'stream'}` : `empty-${gridIndex}`;
 

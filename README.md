@@ -15,14 +15,7 @@ StreamHuddle is the ultimate multi-stream viewing platform—beautifully designe
 - **Universal Chat**: Consolidate chats from all your active streams into one unified sidebar.
 - **Dynamic Resizing**: Chat windows smartly adjust as you customize your grid.
 
-### ✂️ Clip Queue System (New!)
-- **Chat Command Integration**: Viewers can submit clips directly via Twitch chat by typing `!queue <url>`. The invisible `ChatQueueListener` automatically catches these and adds them to the live queue.
-- **Real-Time Leaderboard Widget**: A dynamic, live-updating `ClipQueueWidget` on the streamer's profile showing approved clips sorted by upvotes.
-- **Upvoting**: Viewers can upvote their favorite clips. Clips from the same URL are automatically deduplicated to pool upvotes together.
-- **Global Leaderboard**: The multi-stream squad view aggregates clips across multiple streamers.
-
 ### 🎛️ Streamer Tools
-- **Streamer Control Panel**: A dedicated interface for streamers to manage their clip queue in real-time. Approve, reject, mark as played, or permanently delete clips.
 - **Twitch Integration**: Secure OAuth authentication and token management for fetching high-quality streams and clips.
 
 ### 🎨 Design
@@ -47,7 +40,7 @@ StreamHuddle is the ultimate multi-stream viewing platform—beautifully designe
 
 StreamHuddle utilizes a highly optimized, modern architecture:
 - **TanStack Start**: Powers the frontend routing and Server-Side Rendering (SSR).
-- **Convex**: Provides the backend database and real-time synchronization. Components subscribe to live queries, meaning UI updates (like clip upvotes) propagate instantly to all clients.
+- **Convex**: Provides the backend database and real-time synchronization. Components subscribe to live queries, meaning UI updates (like live status) propagate instantly to all clients.
 - **Cloudflare Pages**: Hosts the frontend application and serverless edge functions.
 
 ---
@@ -64,18 +57,7 @@ The backend uses Convex with the following primary tables:
 | `roster` | Junction table mapping creators to specific events. |
 | `layouts` | User-saved multi-stream setups (e.g. "Night Stream") and snapshot views. |
 | `twitchTokens` | Cached App Access Tokens for Twitch API calls. |
-| `clipQueue` | Viewer-submitted clips awaiting streamer review or playback. |
-| `clipQueueVotes` | Tracks individual user upvotes on clip queue items. |
-
----
-
-## 🎬 Clip Queue Feature End-to-End
-
-The Clip Queue is a real-time, interactive feature that brings streamers and viewers closer together:
-1. **Submission**: A viewer drops a clip link in the streamer's Twitch chat using `!queue <url>`.
-2. **Listening**: The `ChatQueueListener.tsx` (using `tmi.js`) intercepts the message client-side and triggers a Convex mutation to add the clip to the queue.
-3. **Voting**: Viewers see the clip appear instantly in the `ClipQueueWidget` on the streamer's page. They can click to upvote. Data syncs in real-time across all active viewers.
-4. **Moderation**: The streamer uses the `StreamerControlPanel` to review the top clips. They can mark clips as "Played" (removing them from the active list) or delete inappropriate clips.
+| `clipQueue`, `clipQueueVotes` | Deprecated. Rows from the removed clip queue feature; no longer written. |
 
 ---
 
@@ -143,9 +125,8 @@ See [docs/DEPLOY.md](docs/DEPLOY.md) before configuring a Cloudflare Pages proje
 
 ## 📂 Project Structure
 
-- `convex/` — Backend logic, real-time database schemas (`schema.ts`), serverless functions (`clipQueue.ts`, `polling.ts`), and crons.
+- `convex/` — Backend logic, real-time database schemas (`schema.ts`), serverless functions (`roster.ts`, `polling.ts`), and crons.
 - `src/components/` — React UI components.
-  - `clip-queue/` — Dedicated components for the clip queue feature (`ChatQueueListener.tsx`, `ClipQueueWidget.tsx`, `StreamerControlPanel.tsx`).
 - `src/routes/` — TanStack Start file-based routing. Includes core pages like `streamer.$username.tsx`.
 - `scripts/` — Build and setup scripts.
 

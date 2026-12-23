@@ -54,6 +54,9 @@ export default function Navbar() {
                         </a>
 
                     </div>
+                    <Link to="/lists" className="flex items-center h-10 bg-transparent text-foreground font-mono font-bold tracking-widest uppercase px-4 text-xs hover:bg-muted transition-colors">
+                        Lists
+                    </Link>
                     <Link to="/discover" className="flex items-center h-10 bg-transparent text-foreground font-mono font-bold tracking-widest uppercase px-4 text-xs hover:bg-muted transition-colors">
                         Discover
                     </Link>
@@ -89,6 +92,9 @@ export default function Navbar() {
                         <a aria-label="StreamHuddle on GitHub" href="https://github.com/evonera/streamhuddle" className="text-muted-foreground hover:text-foreground"><HugeiconsIcon icon={GithubIcon} className="w-6 h-6" /></a>
 
                     </div>
+                    <Link to="/lists" onClick={() => setMobileMenuOpen(false)} className="w-full text-center bg-muted text-foreground font-mono font-bold tracking-widest uppercase px-4 py-4 text-xs hover:bg-accent transition-colors mt-2">
+                        Lists
+                    </Link>
                     <Link to="/discover" onClick={() => setMobileMenuOpen(false)} className="w-full text-center bg-muted text-foreground font-mono font-bold tracking-widest uppercase px-4 py-4 text-xs hover:bg-accent transition-colors mt-2">
                         Discover
                     </Link>

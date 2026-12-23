@@ -107,3 +107,12 @@ export const creatorReturnValidator = v.object({
   streamTitle: v.optional(v.string()),
   categories: v.optional(v.array(v.string())),
 })
+
+// Editorial list state (convex/curated.ts), keyed by "platform:login".
+export const curatedLiveEntry = v.object({
+  key: v.string(),
+  viewers: v.optional(v.number()),
+  category: v.optional(v.string()),
+})
+
+export const curatedAvatarEntry = v.object({ key: v.string(), url: v.string() })

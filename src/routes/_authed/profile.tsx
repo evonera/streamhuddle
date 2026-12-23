@@ -13,6 +13,7 @@ import AtIcon from "@hugeicons/core-free-icons/AtIcon"
 import Camera01Icon from "@hugeicons/core-free-icons/Camera01Icon"
 import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon"
 import FloppyDiskIcon from "@hugeicons/core-free-icons/FloppyDiskIcon"
+import GridIcon from "@hugeicons/core-free-icons/GridIcon"
 import Loading03Icon from "@hugeicons/core-free-icons/Loading03Icon"
 import Mail01Icon from "@hugeicons/core-free-icons/Mail01Icon"
 import Note01Icon from "@hugeicons/core-free-icons/Note01Icon"
@@ -27,6 +28,7 @@ import { useAction, useConvexAuth, useMutation } from "convex/react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
+import { MyStreamLists } from "@/components/my-streamlists"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -658,6 +660,19 @@ function ProfileContent({ preloadedUser }: { preloadedUser: PreloadedUser }) {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="bg-card/50 border-border/50">
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <HugeiconsIcon icon={GridIcon} strokeWidth={2} className="size-5 text-muted-foreground" />
+            My StreamLists
+          </CardTitle>
+          <CardDescription>Anyone with the link can open a list. Lists on Discover also show your profile name.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <MyStreamLists />
+        </CardContent>
+      </Card>
 
       <Card className="bg-card/50 border-border/50">
         <CardHeader>

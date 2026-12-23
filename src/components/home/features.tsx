@@ -16,8 +16,8 @@ const features = [
         visual: <ThemingComponent />
     },
     {
-        title: "100% Free Forever",
-        description: "No subscriptions, no paywalls. The core multi-viewer is free, forever. Open source and community-driven.",
+        title: "Free to watch",
+        description: "Watching needs no account or subscription. An optional one-time Pro upgrade adds themes and saved layouts. Open source.",
         visual: <OpenSourceComponent />
     },
     {

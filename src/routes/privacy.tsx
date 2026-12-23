@@ -25,7 +25,7 @@ function PrivacyPage() {
       <Container className="py-24">
       <article className="prose dark:prose-invert max-w-3xl">
         <h1>Privacy Policy</h1>
-        <p className="text-sm text-muted-foreground">Last updated: September 2026</p>
+        <p className="text-sm text-muted-foreground">Last updated: December 2026</p>
 
         <h2>1. Data we store</h2>
         <ul>
@@ -34,8 +34,14 @@ function PrivacyPage() {
             via sign-up or OAuth (Google, Twitch).
           </li>
           <li>
-            <strong>App data:</strong> saved StreamList layouts, clip-queue
-            submissions, and upvotes tied to your account.
+            <strong>App data:</strong> saved StreamList layouts tied to your
+            account, plus any submissions and upvotes you made in the clip queue
+            before it was retired.
+          </li>
+          <li>
+            <strong>StreamLists you share:</strong> anyone with a list&apos;s link
+            can open it. Lists appear on Discover, with your profile name, only
+            if you publish them. You can unpublish or delete them on your profile.
           </li>
           <li>
             <strong>Local only:</strong> your current viewing session

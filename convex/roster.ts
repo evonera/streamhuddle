@@ -2,6 +2,15 @@ import { query, mutation } from "./_generated/server";
 import { v, ConvexError } from "convex/values";
 import { safeGetAuthenticatedUser } from "./auth";
 import { rateLimiter, rateLimitWithThrow } from "./rateLimit";
+import {
+  buildPreview,
+  checkListName,
+  checkListStreams,
+  checkPublishable,
+  listStreamValidator,
+  resolvedStreamValidator,
+  resolveStreams,
+} from "./streamLists";
 import { creatorReturnValidator } from "./validators";
 
 export const getAllCreators = query({
@@ -54,67 +63,78 @@ export const getCountriesAndLanguages = query({
   }
 });
 
-const streamValidator = v.object({
-  creatorId: v.id("creators"),
-  type: v.optional(v.union(v.literal("stream"), v.literal("chat")))
-});
+/** Clients show this message as is, so it must read well on its own. */
+const FREE_LIMIT_MESSAGE =
+  "Free accounts can save 1 StreamList. Edit or delete yours, or upgrade to Pro for unlimited lists."
 
 export const saveLayout = mutation({
   args: {
     name: v.string(),
-    creatorIds: v.array(v.object({
-      id: v.id("creators"),
-      type: v.union(v.literal("stream"), v.literal("chat"))
-    }))
+    streams: v.array(listStreamValidator),
+    // Lists are link-only unless their owner chooses to publish them.
+    isPublic: v.optional(v.boolean()),
   },
   returns: v.object({ success: v.boolean(), layoutId: v.id("layouts") }),
   handler: async (ctx, args) => {
-    const name = args.name.trim()
-    if (name.length < 1 || name.length > 30) throw new ConvexError("Layout name must be 1–30 characters.")
-    if (args.creatorIds.length < 1 || args.creatorIds.length > 30) throw new ConvexError("A layout must contain between 1 and 30 streams.")
+    const name = checkListName(args.name)
+    checkListStreams(args.streams)
+    const isPublic = args.isPublic ?? false
+    if (isPublic) checkPublishable(args.streams)
     const user = await safeGetAuthenticatedUser(ctx);
-    if (!user) throw new ConvexError("Must be logged in to save a layout.");
+    if (!user) throw new ConvexError("Sign in to save a StreamList.");
     
-    // Add rate limit
     await rateLimitWithThrow(ctx, "userAction", user.authId);
 
     if (!user.isPro) {
-      const userLayouts = await ctx.db
+      const existing = await ctx.db
         .query("layouts")
         .withIndex("by_user", q => q.eq("authId", user.authId))
-        .take(1)
-      if (userLayouts.length) {
-        throw new ConvexError("Free tier is limited to 1 layout. Upgrade to Pro for unlimited configurations.");
-      }
+        .first()
+      if (existing) throw new ConvexError(FREE_LIMIT_MESSAGE);
     }
-    
-    const streams = args.creatorIds.map(c => ({ creatorId: c.id, type: c.type }));
-    
-    // Create snapshot data for Discover page
-    let authorName = "User " + user.authId.slice(0, 4);
-    if (user.name) {
-      authorName = user.name;
-    }
-
-    const previewStreams = await Promise.all(
-      streams.slice(0, 4).map(async s => {
-        const c = await ctx.db.get(s.creatorId);
-        return {
-           username: c?.username || "Unknown",
-           type: s.type || "stream"
-        };
-      })
-    );
     
     const layoutId = await ctx.db.insert("layouts", {
       authId: user.authId,
       name,
       views: 0,
-      authorName,
-      previewStreams,
-      streams
+      isPublic,
+      authorName: user.name || "StreamHuddle user",
+      previewStreams: await buildPreview(ctx, args.streams),
+      streams: args.streams,
     });
     return { success: true, layoutId };
+  }
+});
+
+/** Rename, publish/unpublish, or replace the streams of a list you own. */
+export const updateLayout = mutation({
+  args: {
+    layoutId: v.id("layouts"),
+    name: v.optional(v.string()),
+    streams: v.optional(v.array(listStreamValidator)),
+    isPublic: v.optional(v.boolean()),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const user = await safeGetAuthenticatedUser(ctx);
+    if (!user) throw new ConvexError("Sign in to edit a StreamList.");
+    await rateLimitWithThrow(ctx, "userAction", user.authId);
+
+    const layout = await ctx.db.get(args.layoutId);
+    if (!layout || layout.authId !== user.authId) throw new ConvexError("StreamList not found.");
+
+    if (args.streams) checkListStreams(args.streams)
+    const streams = args.streams ?? layout.streams
+    const isPublic = args.isPublic ?? layout.isPublic ?? false
+    if (isPublic) checkPublishable(streams)
+
+    await ctx.db.patch(layout._id, {
+      name: args.name === undefined ? layout.name : checkListName(args.name),
+      isPublic,
+      authorName: user.name || "StreamHuddle user",
+      ...(args.streams && { streams, previewStreams: await buildPreview(ctx, streams) }),
+    });
+    return null;
   }
 });
 
@@ -124,9 +144,10 @@ const layoutReturnValidator = v.object({
   authId: v.string(),
   name: v.string(),
   views: v.optional(v.number()),
+  isPublic: v.optional(v.boolean()),
   authorName: v.optional(v.string()),
   previewStreams: v.optional(v.array(v.object({ username: v.string(), type: v.string() }))),
-  streams: v.array(streamValidator)
+  streams: v.array(listStreamValidator)
 });
 
 export const getUserLayouts = query({
@@ -165,30 +186,31 @@ export const deleteLayout = mutation({
   }
 });
 
+/** Load a list by link. Unlisted lists work too: having the link is enough. */
 export const getStreamListById = query({
-  args: { id: v.id("layouts") },
+  // A plain string, because the id comes from the URL and may be malformed.
+  args: { id: v.string() },
   returns: v.union(
     v.object({
       _id: v.id("layouts"),
       _creationTime: v.number(),
       name: v.string(),
-      streams: v.array(streamValidator),
+      streams: v.array(resolvedStreamValidator),
     }),
     v.null(),
   ),
   handler: async (ctx, args) => {
-    const layout = await ctx.db.get(args.id);
+    const id = ctx.db.normalizeId("layouts", args.id);
+    const layout = id && await ctx.db.get(id);
     if (!layout) return null;
     return {
       _id: layout._id,
       _creationTime: layout._creationTime,
       name: layout.name,
-      streams: layout.streams,
+      streams: await resolveStreams(ctx, layout.streams),
     };
   }
 });
-
-
 
 export const incrementStreamListViews = mutation({
   args: { id: v.id("layouts") },
@@ -213,13 +235,14 @@ export const getDiscoverStreamLists = query({
     name: v.string(),
     views: v.number(),
     authorName: v.string(),
+    streamCount: v.number(),
     previewStreams: v.array(v.object({ username: v.string(), type: v.string() }))
   })),
   handler: async (ctx) => {
-    // Collect top 20 layouts by views descending
+    // Top 20 published lists by views. Lists without `isPublic` stay hidden.
     const topLayouts = await ctx.db
       .query("layouts")
-      .withIndex("by_views")
+      .withIndex("by_isPublic_and_views", q => q.eq("isPublic", true))
       .order("desc")
       .take(20);
     
@@ -229,7 +252,8 @@ export const getDiscoverStreamLists = query({
         _id: layout._id,
         name: layout.name,
         views: layout.views || 0,
-        authorName: layout.authorName || ("User " + layout.authId.slice(0, 4)),
+        authorName: layout.authorName || "StreamHuddle user",
+        streamCount: layout.streams.length,
         previewStreams: layout.previewStreams || []
       };
     });

@@ -82,6 +82,7 @@ type TwitchUser = {
   offline_image_url: string
   description: string
   view_count?: number
+  created_at?: string
 }
 type TwitchStream = {
   title: string
@@ -124,6 +125,7 @@ async function fetchProfile(ctx: ActionCtx, username: string): Promise<StreamerD
       offlineImageUrl: user.offline_image_url,
       description: user.description,
       viewCount: user.view_count ?? 0,
+      createdAt: user.created_at,
     },
     stream: stream
       ? {

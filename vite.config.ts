@@ -5,6 +5,7 @@ import viteReact from "@vitejs/plugin-react"
 import contentCollections from "@content-collections/vite"
 import { visualizer } from "rollup-plugin-visualizer"
 import { defineConfig, loadEnv } from "vite"
+import { curatedLists, gameArtUrl } from "./convex/curatedLists"
 import fs from "fs"
 import mdx from "@mdx-js/rollup"
 import remarkFrontmatter from "remark-frontmatter"
@@ -160,9 +161,23 @@ export default defineConfig(({ mode, command }) => {
         },
         // Declared pages win over crawled ones, so these keep auth-gated,
         // redirecting, and duplicate URLs out of sitemap.xml.
-        pages: ["/admin", "/profile", "/sign-in", "/sign-up", "/university", "/blog/"].map(
-          (path) => ({ path, sitemap: { exclude: true } }),
-        ),
+        pages: [
+          ...["/admin", "/profile", "/sign-in", "/sign-up", "/university", "/blog/", "/lists/"].map((path) => ({
+            path,
+            sitemap: { exclude: true },
+          })),
+          // Not crawled: they link to streamer profiles and prefilled grids,
+          // which must stay out of the prerender and the sitemap. lastmod
+          // follows the line-up date, not the build date.
+          ...curatedLists.map((list) => ({
+            path: `/lists/${list.slug}`,
+            prerender: { crawlLinks: false },
+            sitemap: {
+              lastmod: list.updated,
+              ...(list.game ? { images: [{ loc: gameArtUrl(list.game, "1080p"), title: list.game.name }] } : {}),
+            },
+          })),
+        ],
       }),
       viteReact(),
       process.env.ANALYZE ? visualizer({

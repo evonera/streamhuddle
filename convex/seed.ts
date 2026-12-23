@@ -1,4 +1,6 @@
 import { internalMutation, internalAction } from "./_generated/server";
+import type { MutationCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import suData from "./su-seed-data.json";
@@ -196,6 +198,47 @@ export const seedPremadeLists = internalAction({
   }
 });
 
+/** Views that early seeds invented for the starter lists. */
+const INVENTED_VIEWS: Record<string, number> = {
+  "The Esports Hub": 124_500,
+  "Just Chatting Legends": 312_000,
+};
+
+/** Publish a starter list seeded before `isPublic` existed and remove its
+ * invented views, keeping real ones. `isPublic` marks it as already repaired. */
+async function repairPremadeList(ctx: MutationCtx, layout: Doc<"layouts">) {
+  if (layout.isPublic !== undefined) return false;
+  const views = layout.views ?? 0;
+  const invented = INVENTED_VIEWS[layout.name] ?? 0;
+  await ctx.db.patch(layout._id, {
+    isPublic: true,
+    views: views >= invented ? views - invented : views,
+  });
+  return true;
+}
+
+/**
+ * One-off repair of the starter lists. Until it runs, Discover shows only
+ * lists that users have published.
+ *
+ * Run once per deployment: `npx convex run seed:repairPremadeLists`.
+ */
+export const repairPremadeLists = internalMutation({
+  args: {},
+  returns: v.object({ repaired: v.number() }),
+  handler: async (ctx) => {
+    const lists = await ctx.db
+      .query("layouts")
+      .withIndex("by_user", q => q.eq("authId", "system_premade"))
+      .take(100);
+    let repaired = 0;
+    for (const list of lists) {
+      if (await repairPremadeList(ctx, list)) repaired++;
+    }
+    return { repaired };
+  }
+});
+
 export const commitPremadeList = internalMutation({
   args: {
     name: v.string(),
@@ -213,12 +256,7 @@ export const commitPremadeList = internalMutation({
       .first();
 
     if (existingLayout) {
-      // One-time repair: early seeds wrote fabricated view counts (124500 /
-      // 312000). Reset only exact legacy fabrications so genuine organic
-      // views accumulated since are never destroyed.
-      if (existingLayout.views === 124500 || existingLayout.views === 312000) {
-        await ctx.db.patch(existingLayout._id, { views: 0 });
-      }
+      await repairPremadeList(ctx, existingLayout);
       return existingLayout._id;
     }
 
@@ -256,6 +294,7 @@ export const commitPremadeList = internalMutation({
       authId: "system_premade",
       name: args.name,
       views: args.views,
+      isPublic: true,
       authorName: args.authorName,
       previewStreams,
       streams

@@ -35,6 +35,15 @@ crons.interval(
   internal.upcoming.pollUpcoming,
 )
 
+crons.interval(
+  "poll-curated-lists",
+  // Live badges on /lists pages: a few batched Helix calls and one small doc.
+  { minutes: 5 },
+  internal.curated.pollLive,
+)
+
+crons.interval("refresh-curated-avatars", { hours: 24 }, internal.curated.refreshAvatars)
+
 const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000
 
 export const cleanupResend = internalMutation({
