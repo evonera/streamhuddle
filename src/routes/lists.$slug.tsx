@@ -78,6 +78,16 @@ const LABELS: Record<CuratedLanguage, Labels> = {
     profile: "Perfil",
     updated: "Lista verificada em",
   },
+  ja: {
+    openAll: (n) => `${n}配信をまとめて見る`,
+    openLive: (n) => (n === 1 ? "配信中の1人を見る" : `配信中の${n}人を見る`),
+    streamers: "このリストの配信者",
+    about: "このリストについて",
+    live: "配信中",
+    watching: (v) => `${v}人が視聴中`,
+    profile: "プロフィール",
+    updated: "リスト確認日",
+  },
 }
 
 const PLATFORM_NAMES = { twitch: "Twitch", kick: "Kick" } as const

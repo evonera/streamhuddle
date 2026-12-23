@@ -12,7 +12,7 @@ import { awardYears } from "./awardWinners"
 import type { AwardWinner, AwardYear } from "./awardWinners"
 
 export type CuratedPlatform = "twitch" | "kick"
-export type CuratedLanguage = "en" | "es" | "de" | "fr" | "pt-BR"
+export type CuratedLanguage = "en" | "es" | "de" | "fr" | "pt-BR" | "ja"
 export type CuratedKind = "awards" | "game" | "community" | "language"
 
 export type CuratedChannel = {
@@ -552,6 +552,20 @@ const languageLists: Array<CuratedList> = [
     ],
     channels: on("twitch", "alanzoka", "cellbit=Cellbit", "gaules=Gaules", "casimito", "ricfazeres=RicFazeres", "roman", "forever=Forever"),
     updated: CHECKED,
+  },
+  {
+    slug: "japanese-streamers",
+    kind: "language",
+    language: "ja",
+    name: "日本の配信者",
+    heading: "日本の人気ストリーマー同時視聴",
+    description: "加藤純一、k4sen、SHAKA、StylishNoob、sasatikkなど、日本の配信者を1つの画面でまとめて視聴。",
+    about: [
+      "日本語で配信している人気のTwitchチャンネルを集めたリストです。気になる配信者をまとめて開いて、同じ画面で見られます。",
+      "大型コラボやサーバー企画の日は、複数の視点を並べて見るのがおすすめです。音声は1つだけオンにして、動きがあった配信に切り替えてください。",
+    ],
+    channels: on("twitch", "kato_junichi0817=加藤純一", "k4sen", "fps_shaka=SHAKA", "stylishnoob4=StylishNoob", "sasatikk"),
+    updated: "2026-12-23",
   },
 ]
 

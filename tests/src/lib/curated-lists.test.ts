@@ -18,13 +18,16 @@ describe("curated lists", () => {
     expect(new Set(curatedLists.map((l) => l.heading)).size).toBe(curatedLists.length)
     expect(new Set(curatedLists.map((l) => l.description)).size).toBe(curatedLists.length)
     const words = (l: (typeof curatedLists)[number]) => l.about.join(" ").split(/\s+/).length
-    const bad = curatedLists.filter(
-      (l) =>
-        listTitle(l).length > 60 ||
-        l.description.length < 80 ||
-        l.description.length > 160 ||
-        words(l) < 50,
-    )
+    // Japanese is written without spaces, and a search result fits about half
+    // as many of its full-width characters.
+    const limits = (l: (typeof curatedLists)[number]) =>
+      l.language === "ja"
+        ? { min: 40, max: 80, short: l.about.join("").length < 100 }
+        : { min: 80, max: 160, short: words(l) < 50 }
+    const bad = curatedLists.filter((l) => {
+      const { min, max, short } = limits(l)
+      return listTitle(l).length > 60 || l.description.length < min || l.description.length > max || short
+    })
     expect(bad.map((l) => l.slug)).toEqual([])
   })
 
