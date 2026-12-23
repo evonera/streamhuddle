@@ -119,7 +119,7 @@ describe("layout authorization and bounded reads", () => {
 
     const { layoutId } = await owner.mutation(api.roster.saveLayout, {
       name: "Owner Layout",
-      creatorIds: [{ id: creatorId, type: "stream" }],
+      streams: [{ creatorId, type: "stream" }],
     })
 
     // Unauthenticated cannot delete
@@ -151,7 +151,7 @@ describe("layout authorization and bounded reads", () => {
     for (let i = 0; i < 5; i++) {
       await asUser.mutation(api.roster.saveLayout, {
         name: `Layout ${i}`,
-        creatorIds: [{ id: creatorId, type: "stream" }],
+        streams: [{ creatorId, type: "stream" }],
       })
     }
 

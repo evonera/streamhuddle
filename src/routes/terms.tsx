@@ -40,7 +40,6 @@ function TermsPage() {
         <ul>
           <li>Do not use StreamHuddle to infringe copyright or evade platform restrictions.</li>
           <li>Do not abuse the service: no scraping, spamming votes/views, or circumventing rate limits.</li>
-          <li>Clip-queue submissions must be links you have the right to share; no hateful or illegal content.</li>
         </ul>
 
         <h2>3. Accounts and Pro</h2>

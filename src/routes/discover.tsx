@@ -11,13 +11,18 @@ import CreateStreamlistBar from '@/components/create-streamlist-bar'
 import { seo } from '@/lib/seo'
 import { SITE_URL } from '@/lib/site'
 import { serializeStreamsParam } from '@/lib/streams-param'
+import { CuratedListCard } from '@/components/curated-lists'
+import { curatedLists } from '@convex/curatedLists'
+
+const FEATURED_SLUGS = ["gta-6-streamers", "rob-run-streamers", "league-of-legends-streamers", "hermitcraft-streamers", "core-streamers", "kick-streamers"]
+const FEATURED_LISTS = curatedLists.filter((l) => FEATURED_SLUGS.includes(l.slug))
 
 export const Route = createFileRoute('/discover')({
   head: () => ({
     meta: seo({
       title: "Discover StreamLists — StreamHuddle",
       description:
-        "Explore community multi-stream setups and load any StreamList in one click. Free forever.",
+        "Explore community multi-stream setups and load any StreamList in one click. Free to watch.",
       image: "/og.png",
       url: `${SITE_URL}/discover`,
     }),
@@ -55,14 +60,14 @@ function StreamListCard({ list, index }: { list: StreamList; index: number }) {
               </div>
             </div>
             <div className="shrink-0 flex flex-col items-end gap-1">
-              <span className="text-muted-foreground text-[11px] font-mono">{list.views.toLocaleString()} views</span>
-              <span className="text-[11px] font-mono text-muted-foreground">{list.previewStreams.length} previews</span>
+              <span className="text-muted-foreground text-[11px] font-mono">{list.views.toLocaleString()} {list.views === 1 ? "view" : "views"}</span>
+              <span className="text-[11px] font-mono text-muted-foreground">{list.streamCount} {list.streamCount === 1 ? "stream" : "streams"}</span>
             </div>
           </div>
 
           {/* Stream badges with platform icons */}
           <div className="flex flex-wrap gap-1.5">
-            {list.previewStreams.slice(0, 5).map((s, idx) => (
+            {list.previewStreams.map((s, idx) => (
                 <span
                   key={idx}
                   className="inline-flex items-center gap-1.5 border border-border bg-muted/50 px-2 py-1 text-[11px] text-muted-foreground font-mono rounded-sm"
@@ -71,9 +76,9 @@ function StreamListCard({ list, index }: { list: StreamList; index: number }) {
                   {s.username}
                 </span>
             ))}
-            {list.previewStreams.length > 5 && (
+            {list.streamCount > list.previewStreams.length && (
               <span className="inline-flex items-center border border-border bg-muted/50 px-2 py-1 text-[11px] text-muted-foreground font-mono rounded-sm">
-                +{list.previewStreams.length - 5}
+                +{list.streamCount - list.previewStreams.length}
               </span>
             )}
           </div>
@@ -301,6 +306,23 @@ function DiscoverPage() {
           </section>
         )}
 
+        {/* Editorial lists */}
+        <section className="border-b border-border py-14" aria-labelledby="discover-lists">
+          <Container>
+            <div className="mb-6 flex items-center justify-between gap-4">
+              <h2 id="discover-lists" className="text-xl font-semibold">Popular streamer lists</h2>
+              <Link to="/lists" className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+                See all {curatedLists.length}
+              </Link>
+            </div>
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {FEATURED_LISTS.map((list) => (
+                <li key={list.slug}><CuratedListCard list={list} /></li>
+              ))}
+            </ul>
+          </Container>
+        </section>
+
         {/* Community StreamLists */}
         <section className="py-16">
           <Container>
@@ -354,7 +376,7 @@ function DiscoverPage() {
                 </p>
                 {!search && (
                   <p className="text-muted-foreground font-mono text-xs mt-2">
-                    Save a layout from the Roster page to appear here.
+                    Save a StreamList in the viewer and publish it to appear here.
                   </p>
                 )}
                 {search ? (

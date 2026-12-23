@@ -12,11 +12,9 @@ import Navbar from '@/components/home/navbar'
 import Footer from '@/components/home/footer'
 import Container from '@/components/home/container'
 
-import { ClipQueueWidget } from "@/components/clip-queue/ClipQueueWidget"
-import { StreamerControlPanel } from "@/components/clip-queue/StreamerControlPanel"
-import { ChatQueueListener } from "@/components/clip-queue/ChatQueueListener"
-import { useQuery } from "convex/react"
-import { api } from "@convex/_generated/api"
+import { CuratedListCard } from "@/components/curated-lists"
+import { listsWithTwitchChannel } from "@convex/curatedLists"
+import { vodclipUrl } from "@/lib/vodclip"
 import type { StreamerData } from "@convex/streamerData"
 type TwitchClip = StreamerData["clips"][number]
 
@@ -28,6 +26,8 @@ const fetchStreamerData = createServerFn({ method: 'GET' })
     const profile = await requestStreamerProfile(getRequest(), data.username)
     if (profile.status === "rate-limited") setResponseStatus(429)
     else if (profile.status === "not-found") setResponseStatus(404)
+    // A 503 tells Google to come back later instead of dropping the page.
+    else if (profile.status === "unavailable") setResponseStatus(503)
     return profile
   })
 
@@ -105,18 +105,6 @@ function StreamerProfilePage() {
   }
   const [parentDomain, setParentDomain] = useState(() => new URL(SITE_URL).hostname)
 
-  const creator = useQuery(api.creators.getByUsername, data.user ? {
-    platform: "twitch",
-    username: data.user.login,
-  } : "skip")
-
-  const currentUser = useQuery(api.users.getMe)
-  const twitchAccount = useQuery(api.twitchAccount.getMyTwitchAccount, currentUser ? {} : "skip")
-  const isStreamer = currentUser && creator && (
-    currentUser.role === "admin" ||
-    (creator.platform === "twitch" && !!creator.platformId && twitchAccount?.twitchUserId === creator.platformId)
-  )
-
   useEffect(() => {
     if (typeof window !== 'undefined') {
       setParentDomain(window.location.hostname)
@@ -145,6 +133,7 @@ function StreamerProfilePage() {
     language: undefined,
   }
   const isLive = !!stream
+  const inLists = listsWithTwitchChannel(user.login)
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-background text-foreground">
@@ -299,20 +288,6 @@ function StreamerProfilePage() {
           </section>
         )}
 
-        {/* ── Clip Queue (only when live + creator exists) ── */}
-        {isLive && creator && (
-          <section className="border-b border-border py-12">
-            <Container>
-              {isStreamer && <ChatQueueListener channelName={data.user.login} creatorId={creator._id} />}
-              {isStreamer ? (
-                <StreamerControlPanel creatorId={creator._id} />
-              ) : (
-                <ClipQueueWidget creatorId={creator._id} />
-              )}
-            </Container>
-          </section>
-        )}
-
         {/* ── About ── */}
         {user.description && (
           <section className="border-b border-border py-12">
@@ -391,6 +366,44 @@ function StreamerProfilePage() {
             </Container>
           </section>
         )}
+
+        {/* ── Lists ── */}
+        {inLists.length > 0 && (
+          <section className="border-b border-border py-12" aria-labelledby="streamer-lists">
+            <Container>
+              <h2 id="streamer-lists" className="text-xl font-bold text-foreground">Lists with {user.displayName}</h2>
+              <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {inLists.map((list) => (
+                  <li key={list.slug}><CuratedListCard list={list} /></li>
+                ))}
+              </ul>
+            </Container>
+          </section>
+        )}
+
+        {/* ── VodClip ── */}
+        <section className="border-b border-border py-12">
+          <Container>
+            <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
+              <div className="max-w-xl">
+                <h2 className="text-xl font-bold text-foreground">Clip {user.displayName}&apos;s best moments</h2>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {isLive
+                    ? "Mark moments while the stream is live, then caption and frame them as vertical clips with VodClip, made by the team behind StreamHuddle."
+                    : "Clip Twitch VODs from your browser with the free VodClip extension, made by the team behind StreamHuddle."}
+                </p>
+              </div>
+              <a
+                href={isLive ? vodclipUrl("/twitch-clipper", "streamer") : vodclipUrl("/tools/twitch-clip-search", "streamer", user.login)}
+                target="_blank"
+                rel="noopener"
+                className="inline-flex shrink-0 items-center gap-2 border border-border text-foreground font-mono font-bold tracking-widest uppercase px-5 py-2.5 text-xs hover:bg-muted transition-colors"
+              >
+                {isLive ? "Clip with VodClip" : "Search clips on VodClip"} →
+              </a>
+            </div>
+          </Container>
+        </section>
 
         {/* ── Add to StreamHuddle CTA ── */}
         <section className="py-20">

@@ -1,4 +1,4 @@
-import { useQuery, useMutation } from 'convex/react'
+import { useConvex, useQuery, useMutation } from 'convex/react'
 import { api } from "@convex/_generated/api"
 import { useState, useEffect, useRef } from 'react'
 import {
@@ -42,13 +42,16 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { useConvexAuth } from 'convex/react'
 import Video01Icon from "@hugeicons/core-free-icons/Video01Icon"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { MultiClipQueueWidget } from "./clip-queue/ClipQueueWidget"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { RosterCreatorRow } from "./roster-creator-row"
 import { RosterDialog } from "./roster-dialog"
 import { pauseAllTwitch, playAllTwitch, setAllTwitchQuality } from "@/components/player/twitch-registry"
-import { parseStreamsParam, MAX_GRID_STREAMS } from "@/lib/streams-param"
+import { vodclipUrl } from "@/lib/vodclip"
+import { errorMessage } from "@/lib/convex-error"
+import { Switch } from "@/components/ui/switch"
 import type { Id } from "@convex/_generated/dataModel"
+import type { FunctionReturnType } from "convex/server"
+import { parseStreamsParam, MAX_GRID_STREAMS } from "@/lib/streams-param"
 
 const SESSION_STORAGE_KEY = 'streamhuddle-session'
 const PREFS_STORAGE_KEY = 'streamhuddle-prefs'
@@ -114,6 +117,26 @@ function saveSession(streams: Array<StreamData>) {
   }
 }
 
+// Cells that aren't roster creators get hyphenated ids ("custom-…", "param-…",
+// "list-…"). Convex ids never contain a hyphen.
+const isRosterId = (id: string): id is Id<"creators"> => !id.includes("-")
+
+type SavedStreams = NonNullable<FunctionReturnType<typeof api.roster.getStreamListById>>["streams"]
+
+// Cells are keyed by id + type, so exact repeats are dropped.
+const listToStreams = (streams: SavedStreams): Array<StreamData> => {
+  const cells = new Map<string, StreamData>()
+  for (const s of streams) {
+    const id = s.creatorId ?? `list-${s.platform}-${s.channel}`
+    const key = `${id}:${s.type}`
+    if (cells.has(key)) continue
+    cells.set(key, { id, platform: s.platform, channel: s.channel, displayName: s.displayName, type: s.type, gridIndex: cells.size })
+  }
+  return [...cells.values()]
+}
+
+const canClip = (stream: StreamData) => stream.platform === "twitch" || stream.platform === "kick"
+
 export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, initialCategory }: { initialListId?: string, autoLoadAll?: boolean, initialStreamsParam?: string, initialCategory?: string }) {
 
   const { isAuthenticated } = useConvexAuth()
@@ -154,9 +177,9 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
   const [saveDialogOpen, setSaveDialogOpen] = useState(false)
   const [saveLayoutName, setSaveLayoutName] = useState("")
   const saveLayoutMutation = useMutation(api.roster.saveLayout)
+  const updateLayoutMutation = useMutation(api.roster.updateLayout)
+  const [publishList, setPublishList] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
-
-  // Clip state
 
   // Drag-and-drop (dnd-kit): sidebar rows and grid headers are draggables,
   // grid slots are droppables. Pointer sensor covers mouse + touch; the
@@ -272,42 +295,48 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
   const userLayouts = useQuery(api.roster.getUserLayouts, {})
   const discoverLayouts = useQuery(api.roster.getDiscoverStreamLists)
   
-  // Combine user layouts and discover layouts, avoiding duplicates (user layouts take precedence)
-  const allLayouts = (() => {
-    const combined = [...(userLayouts || [])]
-    if (discoverLayouts) {
-      discoverLayouts.forEach(dl => {
-        if (!combined.find(l => l._id === dl._id)) {
-          combined.push(dl as any)
-        }
-      })
-    }
-    return combined
-  })()
+  // Your own lists first, then community lists you don't own.
+  const allLayouts = [
+    ...(userLayouts ?? []).map(l => ({ _id: l._id, name: l.name, streamCount: l.streams.length })),
+    ...(discoverLayouts ?? []).filter(l => !userLayouts?.some(own => own._id === l._id)),
+  ]
+  const ownActiveList = userLayouts?.find(l => l._id === activeLayoutId)
 
+  const convex = useConvex()
   const incrementViewsMutation = useMutation(api.roster.incrementStreamListViews)
-  const sharedListQuery = useQuery(api.roster.getStreamListById, initialListId ? { id: initialListId as any } : "skip")
+  const sharedListQuery = useQuery(api.roster.getStreamListById, initialListId ? { id: initialListId } : "skip")
 
-  // Auto-load shared list
+  // Open the list from a share link once, so clearing the grid afterwards
+  // doesn't load it again or count another view.
+  const sharedListLoadedRef = useRef(false)
   useEffect(() => {
-    if (sharedListQuery && creatorsQuery && activeStreams.length === 0 && activeLayoutId === initialListId) {
-      const loadedStreams = sharedListQuery.streams.map((s, idx) => {
-        const creator = creatorsQuery.find(c => c._id === s.creatorId)
-        if (!creator) return null
-        return {
-          id: creator._id,
-          platform: creator.platform as any,
-          channel: creator.platform === "custom" && creator.platformId ? creator.platformId : creator.username,
-          displayName: creator.username,
-          type: s.type || "stream",
-          gridIndex: idx
-        }
-      }).filter(Boolean) as Array<StreamData>
-      setActiveStreams(loadedStreams)
-      setGridSize("auto")
-      incrementViewsMutation({ id: initialListId as any }).catch(console.error)
+    if (sharedListLoadedRef.current || sharedListQuery === undefined) return
+    sharedListLoadedRef.current = true
+    if (sharedListQuery === null) {
+      setActiveLayoutId(null)
+      toast.error("This StreamList no longer exists.")
+      return
     }
-  }, [sharedListQuery, creatorsQuery, activeStreams.length, activeLayoutId, initialListId, incrementViewsMutation])
+    setActiveStreams(listToStreams(sharedListQuery.streams))
+    setGridSize("auto")
+    incrementViewsMutation({ id: sharedListQuery._id }).catch(console.error)
+  }, [sharedListQuery, incrementViewsMutation])
+
+  const handleLoadList = async (id: Id<"layouts">) => {
+    setLayoutPickerOpen(false)
+    try {
+      const list = await convex.query(api.roster.getStreamListById, { id })
+      if (!list) {
+        toast.error("This StreamList no longer exists.")
+        return
+      }
+      setActiveStreams(listToStreams(list.streams))
+      setGridSize("auto")
+      setActiveLayoutId(id)
+    } catch {
+      toast.error("Couldn't load this StreamList. Try again.")
+    }
+  }
 
   // Auto-load all creators for specific routes (like /university)
   const hasAutoLoadedRef = useRef(false)
@@ -418,7 +447,7 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
   const gridLoading =
     activeStreams.length === 0 &&
     ((!!initialStreamsParam && !streamsParamLoadedRef.current && !activeLayoutId && creatorsQuery === undefined) ||
-      (!!initialListId && activeLayoutId === initialListId && (sharedListQuery === undefined || creatorsQuery === undefined)) ||
+      (!!initialListId && activeLayoutId === initialListId && sharedListQuery === undefined) ||
       (!!autoLoadAll && creatorsQuery === undefined))
 
   // Restore anonymous session from localStorage (only when no shared list,
@@ -612,9 +641,9 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
     })
   }
 
-  const handleSaveLayout = async () => {
+  const handleSaveLayout = () => {
     if (!isAuthenticated) {
-      toast.error("Sign in to save your layout permanently", {
+      toast.error("Sign in to save your StreamList", {
         action: {
           label: "Sign in",
           onClick: () => window.location.href = '/sign-in'
@@ -622,34 +651,39 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
       })
       return
     }
+    setSaveLayoutName(ownActiveList?.name ?? "")
+    setPublishList(ownActiveList?.isPublic === true)
     setSaveDialogOpen(true)
-    setSaveLayoutName("")
   }
 
-  const handleConfirmSave = async () => {
-    if (!saveLayoutName.trim()) {
-      toast.error("Please enter a name for your layout.")
+  const handleConfirmSave = async (updateId?: Id<"layouts">) => {
+    const name = saveLayoutName.trim()
+    if (!name) {
+      toast.error("Enter a name for your StreamList.")
       return
     }
-    // Only roster creators (those with real Convex IDs) can be saved
-    const rosterStreams = activeStreams.filter(s => !s.id.startsWith('custom-'))
-    if (rosterStreams.length === 0) {
-      toast.error("No roster creators to save. Add some from the sidebar first.")
-      return
-    }
+    // Roster creators are saved by id so renames follow them. Everything else
+    // (pasted links, homepage input) is saved as platform + channel.
+    const streams = activeStreams.map(s => {
+      const type = s.type ?? "stream"
+      return isRosterId(s.id)
+        ? { creatorId: s.id, type }
+        : { platform: s.platform, channel: s.channel, type }
+    })
     setIsSaving(true)
     try {
-      const result = await saveLayoutMutation({
-        name: saveLayoutName.trim(),
-        creatorIds: rosterStreams.map(s => ({ id: s.id as any, type: s.type || "stream" }))
-      })
+      if (updateId) {
+        await updateLayoutMutation({ layoutId: updateId, name, streams, isPublic: publishList })
+      } else {
+        const result = await saveLayoutMutation({ name, streams, isPublic: publishList })
+        setActiveLayoutId(result.layoutId)
+      }
       setSaveDialogOpen(false)
-      toast.success(`Layout "${saveLayoutName}" saved!`, {
-        description: "You can load it from the StreamLists dropdown."
+      toast.success(`"${name}" saved`, {
+        description: publishList ? "It's on Discover and open to anyone with the link." : "Only people with the link can open it."
       })
-      setActiveLayoutId(result.layoutId)
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to save layout.")
+    } catch (error) {
+      toast.error(errorMessage(error, "Couldn't save your StreamList. Try again."))
     } finally {
       setIsSaving(false)
     }
@@ -658,10 +692,10 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
   // Filter to only actual video streams for the Universal Chat selector
   const videoStreams = activeStreams.filter(s => !s.type || s.type === "stream");
   const activeChatStream = videoStreams.find(s => s.id === activeChatId) || videoStreams[0];
-  // Clipping happens on Twitch itself: prefer the stream whose chat is open.
-  const clipTarget = activeChatStream?.platform === "twitch"
+  // Clipping happens on Twitch or in VodClip: prefer the stream whose chat is open.
+  const clipTarget = activeChatStream && canClip(activeChatStream)
     ? activeChatStream
-    : videoStreams.find(s => s.platform === "twitch")
+    : videoStreams.find(canClip)
 
   const filteredCreators = (creatorsQuery || []).filter(c => 
     c.username.toLowerCase().includes(searchQuery.toLowerCase())
@@ -685,7 +719,7 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
             </button>
             <Link to="/" className="font-bold text-sm tracking-tight text-foreground/90">StreamHuddle</Link>
             <Button type="button" size="sm" variant="outline" aria-expanded={mobileControlsOpen} aria-controls="roster-controls" onClick={() => setMobileControlsOpen(open => !open)}>Controls</Button>
-            <button type="button" aria-label="Open chat and clips sidebar" aria-expanded={rightSidebarOpen} onClick={() => setRightSidebarOpen(true)} className="p-2 bg-muted hover:bg-accent rounded text-foreground transition-colors">
+            <button type="button" aria-label="Open chat sidebar" aria-expanded={rightSidebarOpen} onClick={() => setRightSidebarOpen(true)} className="p-2 bg-muted hover:bg-accent rounded text-foreground transition-colors">
               <HugeiconsIcon icon={PanelRightOpenIcon} size={18} />
             </button>
           </div>
@@ -805,17 +839,38 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
             <div className="flex flex-wrap items-center gap-2">
               {/* Clip Feature Button */}
               {clipTarget ? (
-                <a
-                  href={`https://www.twitch.tv/${encodeURIComponent(clipTarget.channel)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-8 gap-1.5 text-xs")}
-                  title={`Open ${clipTarget.channel} on Twitch to clip it with Twitch's clip button (Alt+X)`}
-                >
-                  <HugeiconsIcon icon={Video01Icon} className="w-3.5 h-3.5" /> Clip
-                </a>
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    className={cn(buttonVariants({ size: "sm", variant: "outline" }), "h-8 gap-1.5 text-xs")}
+                    title={`Clip ${clipTarget.displayName || clipTarget.channel}`}
+                  >
+                    <HugeiconsIcon icon={Video01Icon} className="w-3.5 h-3.5" /> Clip
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-72">
+                    <DropdownMenuItem
+                      render={
+                        <a aria-label="Clip with VodClip" href={vodclipUrl(clipTarget.platform === "kick" ? "/kick-clipper" : "/twitch-clipper", "viewer")} target="_blank" rel="noopener">
+                          <span className="flex flex-col">
+                            <span>Clip with VodClip</span>
+                            <span className="text-xs text-muted-foreground">Mark moments live and make vertical clips</span>
+                          </span>
+                        </a>
+                      }
+                    />
+                    <DropdownMenuItem
+                      render={
+                        <a aria-label={`Clip on ${clipTarget.platform === "kick" ? "Kick" : "Twitch"}`} href={clipTarget.platform === "kick" ? `https://kick.com/${encodeURIComponent(clipTarget.channel)}` : `https://www.twitch.tv/${encodeURIComponent(clipTarget.channel)}`} target="_blank" rel="noopener noreferrer">
+                          <span className="flex min-w-0 flex-col">
+                            <span>Clip on {clipTarget.platform === "kick" ? "Kick" : "Twitch"}</span>
+                            <span className="truncate text-xs text-muted-foreground">Opens {clipTarget.displayName || clipTarget.channel}&apos;s channel</span>
+                          </span>
+                        </a>
+                      }
+                    />
+                  </DropdownMenuContent>
+                </DropdownMenu>
               ) : (
-                <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" disabled title="Add a Twitch stream to clip it">
+                <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" disabled title="Add a Twitch or Kick stream to clip it">
                   <HugeiconsIcon icon={Video01Icon} className="w-3.5 h-3.5" /> Clip
                 </Button>
               )}
@@ -827,7 +882,7 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
                 variant="outline"
                 className="h-8 gap-1.5 text-xs"
                 disabled={activeStreams.length === 0}
-                title="Save this layout"
+                title="Save as a StreamList"
               >
                 <HugeiconsIcon icon={FloppyDiskIcon} className="w-3.5 h-3.5" /> Save
               </Button>
@@ -977,15 +1032,15 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
                 <svg className={cn("w-3 h-3 shrink-0 transition-transform", layoutPickerOpen && "rotate-180")} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 9 6 6 6-6"/></svg>
               </button>
 
-                <RosterDialog open={layoutPickerOpen} onClose={() => setLayoutPickerOpen(false)} title="Load a StreamList" description="Choose a saved layout or find one from the community.">
+                <RosterDialog open={layoutPickerOpen} onClose={() => setLayoutPickerOpen(false)} title="Load a StreamList" description="Choose one of yours or one from the community.">
                   {/* Search input */}
                   <div className="p-2 border-b border-zinc-800">
                     <div className="relative">
                       <HugeiconsIcon icon={Search01Icon} className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500" />
                       <input
                         type="text"
-                        aria-label="Search saved layouts"
-                        placeholder="Search layouts..."
+                        aria-label="Search StreamLists"
+                        placeholder="Search StreamLists..."
                         value={layoutSearch}
                         onChange={e => setLayoutSearch(e.target.value)}
                         className="w-full pl-7 pr-2 py-1.5 text-xs bg-zinc-900 border border-zinc-800 rounded text-foreground placeholder:text-zinc-600 outline-none focus:border-primary/50"
@@ -998,7 +1053,7 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
                       <div className="px-3 py-4 text-xs text-zinc-500 text-center">Loading...</div>
                     ) : allLayouts.length === 0 ? (
                       <div className="px-3 py-4 text-xs text-zinc-500 text-center">
-                        No saved layouts yet.<br />
+                        No StreamLists yet.<br />
                         <span className="text-zinc-600">Save one using the Save button above.</span>
                       </div>
                     ) : (
@@ -1012,34 +1067,14 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
                         return filtered.map(l => (
                           <button
                             key={l._id}
-                            onClick={() => {
-                              setActiveLayoutId(l._id)
-                              setLayoutPickerOpen(false)
-                              setGridSize("auto")
-                              
-                              if (creatorsQuery) {
-                                const loadedStreams = l.streams.map((s, idx) => {
-                                  const creator = creatorsQuery.find(c => c._id === s.creatorId)
-                                  if (!creator) return null
-                                  return {
-                                    id: creator._id,
-                                    platform: creator.platform as any,
-                                    channel: creator.platform === "custom" && creator.platformId ? creator.platformId : creator.username,
-                                    displayName: creator.username,
-                                    type: s.type || "stream",
-                                    gridIndex: idx
-                                  }
-                                }).filter(Boolean) as Array<StreamData>
-                                setActiveStreams(loadedStreams)
-                              }
-                            }}
+                            onClick={() => void handleLoadList(l._id)}
                             className={cn(
                               "w-full text-left px-3 py-2 text-xs hover:bg-zinc-800 transition-colors flex items-center justify-between",
                               activeLayoutId === l._id && "text-primary font-medium bg-zinc-800/50"
                             )}
                           >
                             <span className="truncate">{l.name}</span>
-                            <span className="text-[10px] text-zinc-500 ml-2 shrink-0">{l.streams?.length || 0} streams</span>
+                            <span className="text-[10px] text-zinc-500 ml-2 shrink-0">{l.streamCount} {l.streamCount === 1 ? "stream" : "streams"}</span>
                           </button>
                         ))
                       })()
@@ -1068,7 +1103,7 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
             {!rightSidebarOpen && (
               <>
                 <div className="hidden md:block h-4 w-px bg-border mx-1"></div>
-                <button type="button" aria-label="Open chat and clips sidebar" onClick={() => setRightSidebarOpen(true)} className="hidden md:inline-flex items-center justify-center min-h-8 min-w-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">
+                <button type="button" aria-label="Open chat sidebar" onClick={() => setRightSidebarOpen(true)} className="hidden md:inline-flex items-center justify-center min-h-8 min-w-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">
                   <HugeiconsIcon icon={PanelRightOpenIcon} size={20} />
                 </button>
               </>
@@ -1130,12 +1165,12 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
           <RosterDialog
             open={saveDialogOpen}
             onClose={() => setSaveDialogOpen(false)}
-            title="Save layout"
-            description="Give your layout a name. Only roster creators (not custom URLs) will be saved."
+            title="Save StreamList"
+            description="Anyone with the link can open it, without signing in."
           >
-            <form className="flex flex-col gap-4" onSubmit={event => { event.preventDefault(); if (!isSaving) void handleConfirmSave() }}>
+            <form className="flex flex-col gap-4" onSubmit={event => { event.preventDefault(); if (!isSaving) void handleConfirmSave(ownActiveList?._id) }}>
               <Input
-                aria-label="Layout name"
+                aria-label="StreamList name"
                 placeholder="e.g. Night Stream, Study Session..."
                 required
                 maxLength={30}
@@ -1143,9 +1178,19 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
                 onChange={event => setSaveLayoutName(event.target.value)}
                 className="bg-muted border-border"
               />
-              <div className="flex gap-2 justify-end">
+              <div className="flex items-start justify-between gap-4">
+                <label htmlFor="publish-streamlist" className="text-sm">
+                  Publish to Discover
+                  <span className="block text-xs text-muted-foreground">Everyone can find it, and it shows the name on your profile.</span>
+                </label>
+                <Switch id="publish-streamlist" checked={publishList} onCheckedChange={setPublishList} />
+              </div>
+              <div className="flex flex-wrap gap-2 justify-end">
                 <Button type="button" variant="ghost" onClick={() => setSaveDialogOpen(false)}>Cancel</Button>
-                <Button type="submit" disabled={isSaving}>{isSaving ? "Saving..." : "Save layout"}</Button>
+                {ownActiveList && (
+                  <Button type="button" variant="outline" disabled={isSaving} onClick={() => void handleConfirmSave()}>Save as new</Button>
+                )}
+                <Button type="submit" disabled={isSaving}>{isSaving ? "Saving..." : ownActiveList ? "Save changes" : "Save"}</Button>
               </div>
             </form>
           </RosterDialog>
@@ -1165,21 +1210,16 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
       {/* Right Sidebar */}
       {rightSidebarOpen && !theaterMode && (
         <>
-          <button type="button" aria-label="Close chat and clips sidebar" className="md:hidden fixed inset-0 appearance-none border-0 p-0 cursor-pointer bg-black/60 backdrop-blur-sm z-[60]" onClick={() => setRightSidebarOpen(false)} />
+          <button type="button" aria-label="Close chat sidebar" className="md:hidden fixed inset-0 appearance-none border-0 p-0 cursor-pointer bg-black/60 backdrop-blur-sm z-[60]" onClick={() => setRightSidebarOpen(false)} />
           <div className="fixed md:relative top-0 right-0 md:top-auto md:right-auto z-[70] md:z-40 w-[85vw] max-w-[340px] md:w-80 shrink-0 h-full md:h-[calc(100dvh-1rem)] flex flex-col bg-card border-l md:border border-border md:rounded-xl shadow-2xl md:shadow-xl overflow-hidden">
-            <Tabs defaultValue="chat" className="flex flex-col h-full">
               <div className="flex items-center justify-between p-2 border-b border-border bg-card/80 backdrop-blur shrink-0">
-                <TabsList className="bg-muted border border-border">
-                  <TabsTrigger value="chat" className="text-xs px-3">Chat</TabsTrigger>
-                  <TabsTrigger value="queue" className="text-xs px-3">Clips</TabsTrigger>
-                </TabsList>
-                <button type="button" aria-label="Close chat and clips sidebar" onClick={() => setRightSidebarOpen(false)} className="inline-flex items-center justify-center min-h-8 min-w-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">
+                <h2 className="px-2 font-bold text-foreground">Chat</h2>
+                <button type="button" aria-label="Close chat sidebar" onClick={() => setRightSidebarOpen(false)} className="inline-flex items-center justify-center min-h-8 min-w-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">
                   <HugeiconsIcon icon={PanelRightCloseIcon} size={18} />
                 </button>
               </div>
 
-              {/* Chat Tab Content */}
-              <TabsContent value="chat" className="flex-1 flex flex-col m-0 p-0 overflow-hidden outline-none data-[state=inactive]:hidden">
+              <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
                 {videoStreams.length > 0 && (
                   <div className="p-2 border-b border-border bg-background shrink-0">
                     <Select value={activeChatId?.toString() || ""} onValueChange={setActiveChatId}>
@@ -1217,18 +1257,7 @@ export function RosterLayout({ initialListId, autoLoadAll, initialStreamsParam, 
                     </div>
                   )}
                 </div>
-              </TabsContent>
-
-              {/* Clip Queue Tab Content */}
-              <TabsContent value="queue" className="flex-1 flex flex-col m-0 p-0 overflow-hidden outline-none data-[state=inactive]:hidden bg-card">
-                <MultiClipQueueWidget 
-                  creatorIds={activeStreams
-                    .filter(s => !s.id.startsWith("custom-")) // Only Convex creator IDs
-                    .map(s => s.id as Id<"creators">)
-                  } 
-                />
-              </TabsContent>
-            </Tabs>
+              </div>
           </div>
         </>
       )}

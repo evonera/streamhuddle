@@ -37,7 +37,6 @@ StreamHuddle uses the direct runtime dependencies below. Versions are pinned in 
 | `react-dom` | 19.2.7 | MIT |
 | `sonner` | 2.0.7 | MIT |
 | `tailwind-merge` | 3.6.0 | MIT |
-| `tmi.js` | 1.8.5 | MIT |
 | `web-vitals` | 5.3.0 | Apache-2.0 |
 | `zod` | 4.4.3 | MIT |
 

@@ -12,6 +12,7 @@ export const streamerDataValidator = v.object({
       offlineImageUrl: v.string(),
       description: v.string(),
       viewCount: v.number(),
+      createdAt: v.optional(v.string()),
     }),
   ),
   stream: v.union(

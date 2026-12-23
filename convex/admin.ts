@@ -206,7 +206,7 @@ export const scrubCreatorFromLayoutsBatch = internalMutation({
       .paginate({ cursor: args.cursor ?? null, numItems: batchSize });
       
     for (const layout of page) {
-      const updatedStreams = layout.streams.filter(s => s.creatorId !== args.creatorId);
+      const updatedStreams = layout.streams.filter(s => !("creatorId" in s) || s.creatorId !== args.creatorId);
       if (updatedStreams.length !== layout.streams.length) {
         // If the layout is now empty, delete it. Otherwise, update it.
         if (updatedStreams.length === 0) {

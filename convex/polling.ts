@@ -1,6 +1,7 @@
 import { internalAction, internalMutation, internalQuery } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
+import { fetchKickChannel } from "./kick";
 import { v } from "convex/values";
 import type { Infer } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
@@ -259,41 +260,15 @@ export const pollAllPlatforms = internalAction({
 
     // Kick: individual REST calls.
     if (state.kick.length > 0) {
-      // Note: Kick blocks serverless IPs via Cloudflare.
-      // If this fails consistently with 403, route through a proxy like ZenRows.
-      const proxyUrl = process.env.KICK_PROXY_URL; // Optional proxy for Cloudflare bypass
-      let proxyBase: URL | undefined;
-      if (proxyUrl) {
-        try {
-          proxyBase = new URL(proxyUrl);
-          if (proxyBase.protocol !== "https:") proxyBase = undefined;
-        } catch {
-          proxyBase = undefined;
-        }
-      }
-
       const kickPromises = state.kick.map(async (username) => {
         try {
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 5000);
-
-          const url = proxyBase
-            ? new URL(`${proxyBase.pathname.replace(/\/$/, "")}/api/v2/channels/${encodeURIComponent(username)}`, proxyBase.origin).toString()
-            : `https://kick.com/api/v2/channels/${encodeURIComponent(username)}`;
-
-          const res = await fetch(url, { signal: controller.signal });
-          clearTimeout(timeoutId);
-
-          if (!res.ok) throw new Error(`Kick API error for ${username}: ${res.status}`);
-          const data: any = await res.json();
-          const livestream = data?.livestream;
-
+          const channel = await fetchKickChannel(username);
           results.push({
             platform: "kick",
             username,
-            isLive: !!livestream,
-            viewerCount: livestream ? livestream.viewer_count : undefined,
-            streamTitle: livestream ? livestream.session_title : undefined,
+            isLive: channel.isLive,
+            viewerCount: channel.viewerCount,
+            streamTitle: channel.streamTitle,
           });
         } catch (e) {
           console.warn(`Kick polling failed for ${username}`, e);

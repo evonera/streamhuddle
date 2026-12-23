@@ -14,6 +14,8 @@ import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as CopyrightRouteImport } from './routes/copyright'
 import { Route as DiscoverRouteImport } from './routes/discover'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
+import { Route as MultikickRouteImport } from './routes/multikick'
+import { Route as MultitwitchRouteImport } from './routes/multitwitch'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
@@ -21,13 +23,17 @@ import { Route as RosterRouteImport } from './routes/roster'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as TwitchMultiviewRouteImport } from './routes/twitch-multiview'
 import { Route as UniversityRouteImport } from './routes/university'
 import { Route as AuthedAdminRouteImport } from './routes/_authed/admin'
 import { Route as AuthedProfileRouteImport } from './routes/_authed/profile'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as CategoryCategoryIdRouteImport } from './routes/category.$categoryId'
+import { Route as ListsIndexRouteImport } from './routes/lists.index'
+import { Route as ListsSlugRouteImport } from './routes/lists.$slug'
 import { Route as StreamerUsernameRouteImport } from './routes/streamer.$username'
+import { Route as ToolsTwitchUsernameCheckerRouteImport } from './routes/tools/twitch-username-checker'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -52,6 +58,16 @@ const DiscoverRoute = DiscoverRouteImport.update({
 const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
   id: '/llms.txt',
   path: '/llms.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MultikickRoute = MultikickRouteImport.update({
+  id: '/multikick',
+  path: '/multikick',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MultitwitchRoute = MultitwitchRouteImport.update({
+  id: '/multitwitch',
+  path: '/multitwitch',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PricingRoute = PricingRouteImport.update({
@@ -89,6 +105,11 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TwitchMultiviewRoute = TwitchMultiviewRouteImport.update({
+  id: '/twitch-multiview',
+  path: '/twitch-multiview',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UniversityRoute = UniversityRouteImport.update({
   id: '/university',
   path: '/university',
@@ -119,11 +140,27 @@ const CategoryCategoryIdRoute = CategoryCategoryIdRouteImport.update({
   path: '/category/$categoryId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ListsIndexRoute = ListsIndexRouteImport.update({
+  id: '/lists/',
+  path: '/lists/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ListsSlugRoute = ListsSlugRouteImport.update({
+  id: '/lists/$slug',
+  path: '/lists/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StreamerUsernameRoute = StreamerUsernameRouteImport.update({
   id: '/streamer/$username',
   path: '/streamer/$username',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToolsTwitchUsernameCheckerRoute =
+  ToolsTwitchUsernameCheckerRouteImport.update({
+    id: '/tools/twitch-username-checker',
+    path: '/tools/twitch-username-checker',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -135,6 +172,8 @@ export interface FileRoutesByFullPath {
   '/copyright': typeof CopyrightRoute
   '/discover': typeof DiscoverRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/multikick': typeof MultikickRoute
+  '/multitwitch': typeof MultitwitchRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -142,13 +181,17 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/terms': typeof TermsRoute
+  '/twitch-multiview': typeof TwitchMultiviewRoute
   '/university': typeof UniversityRoute
   '/admin': typeof AuthedAdminRoute
   '/profile': typeof AuthedProfileRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/category/$categoryId': typeof CategoryCategoryIdRoute
+  '/lists/$slug': typeof ListsSlugRoute
   '/streamer/$username': typeof StreamerUsernameRoute
+  '/tools/twitch-username-checker': typeof ToolsTwitchUsernameCheckerRoute
   '/blog/': typeof BlogIndexRoute
+  '/lists/': typeof ListsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
@@ -156,6 +199,8 @@ export interface FileRoutesByTo {
   '/copyright': typeof CopyrightRoute
   '/discover': typeof DiscoverRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/multikick': typeof MultikickRoute
+  '/multitwitch': typeof MultitwitchRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -163,13 +208,17 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/terms': typeof TermsRoute
+  '/twitch-multiview': typeof TwitchMultiviewRoute
   '/university': typeof UniversityRoute
   '/admin': typeof AuthedAdminRoute
   '/profile': typeof AuthedProfileRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/category/$categoryId': typeof CategoryCategoryIdRoute
+  '/lists/$slug': typeof ListsSlugRoute
   '/streamer/$username': typeof StreamerUsernameRoute
+  '/tools/twitch-username-checker': typeof ToolsTwitchUsernameCheckerRoute
   '/blog': typeof BlogIndexRoute
+  '/lists': typeof ListsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
@@ -179,6 +228,8 @@ export interface FileRoutesById {
   '/copyright': typeof CopyrightRoute
   '/discover': typeof DiscoverRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/multikick': typeof MultikickRoute
+  '/multitwitch': typeof MultitwitchRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -186,13 +237,17 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/terms': typeof TermsRoute
+  '/twitch-multiview': typeof TwitchMultiviewRoute
   '/university': typeof UniversityRoute
   '/_authed/admin': typeof AuthedAdminRoute
   '/_authed/profile': typeof AuthedProfileRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/category/$categoryId': typeof CategoryCategoryIdRoute
+  '/lists/$slug': typeof ListsSlugRoute
   '/streamer/$username': typeof StreamerUsernameRoute
+  '/tools/twitch-username-checker': typeof ToolsTwitchUsernameCheckerRoute
   '/blog/': typeof BlogIndexRoute
+  '/lists/': typeof ListsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
@@ -202,6 +257,8 @@ export interface FileRouteTypes {
     | '/copyright'
     | '/discover'
     | '/llms.txt'
+    | '/multikick'
+    | '/multitwitch'
     | '/pricing'
     | '/privacy'
     | '/robots.txt'
@@ -209,13 +266,17 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/terms'
+    | '/twitch-multiview'
     | '/university'
     | '/admin'
     | '/profile'
     | '/blog/$slug'
     | '/category/$categoryId'
+    | '/lists/$slug'
     | '/streamer/$username'
+    | '/tools/twitch-username-checker'
     | '/blog/'
+    | '/lists/'
     | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -223,6 +284,8 @@ export interface FileRouteTypes {
     | '/copyright'
     | '/discover'
     | '/llms.txt'
+    | '/multikick'
+    | '/multitwitch'
     | '/pricing'
     | '/privacy'
     | '/robots.txt'
@@ -230,13 +293,17 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/terms'
+    | '/twitch-multiview'
     | '/university'
     | '/admin'
     | '/profile'
     | '/blog/$slug'
     | '/category/$categoryId'
+    | '/lists/$slug'
     | '/streamer/$username'
+    | '/tools/twitch-username-checker'
     | '/blog'
+    | '/lists'
     | '/api/auth/$'
   id:
     | '__root__'
@@ -245,6 +312,8 @@ export interface FileRouteTypes {
     | '/copyright'
     | '/discover'
     | '/llms.txt'
+    | '/multikick'
+    | '/multitwitch'
     | '/pricing'
     | '/privacy'
     | '/robots.txt'
@@ -252,13 +321,17 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/terms'
+    | '/twitch-multiview'
     | '/university'
     | '/_authed/admin'
     | '/_authed/profile'
     | '/blog/$slug'
     | '/category/$categoryId'
+    | '/lists/$slug'
     | '/streamer/$username'
+    | '/tools/twitch-username-checker'
     | '/blog/'
+    | '/lists/'
     | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
@@ -268,6 +341,8 @@ export interface RootRouteChildren {
   CopyrightRoute: typeof CopyrightRoute
   DiscoverRoute: typeof DiscoverRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
+  MultikickRoute: typeof MultikickRoute
+  MultitwitchRoute: typeof MultitwitchRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
@@ -275,11 +350,15 @@ export interface RootRouteChildren {
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
   TermsRoute: typeof TermsRoute
+  TwitchMultiviewRoute: typeof TwitchMultiviewRoute
   UniversityRoute: typeof UniversityRoute
   BlogSlugRoute: typeof BlogSlugRoute
   CategoryCategoryIdRoute: typeof CategoryCategoryIdRoute
+  ListsSlugRoute: typeof ListsSlugRoute
   StreamerUsernameRoute: typeof StreamerUsernameRoute
+  ToolsTwitchUsernameCheckerRoute: typeof ToolsTwitchUsernameCheckerRoute
   BlogIndexRoute: typeof BlogIndexRoute
+  ListsIndexRoute: typeof ListsIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -318,6 +397,20 @@ declare module '@tanstack/react-router' {
       path: '/llms.txt'
       fullPath: '/llms.txt'
       preLoaderRoute: typeof LlmsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/multikick': {
+      id: '/multikick'
+      path: '/multikick'
+      fullPath: '/multikick'
+      preLoaderRoute: typeof MultikickRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/multitwitch': {
+      id: '/multitwitch'
+      path: '/multitwitch'
+      fullPath: '/multitwitch'
+      preLoaderRoute: typeof MultitwitchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pricing': {
@@ -369,6 +462,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/twitch-multiview': {
+      id: '/twitch-multiview'
+      path: '/twitch-multiview'
+      fullPath: '/twitch-multiview'
+      preLoaderRoute: typeof TwitchMultiviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/university': {
       id: '/university'
       path: '/university'
@@ -411,11 +511,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CategoryCategoryIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lists/': {
+      id: '/lists/'
+      path: '/lists'
+      fullPath: '/lists/'
+      preLoaderRoute: typeof ListsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lists/$slug': {
+      id: '/lists/$slug'
+      path: '/lists/$slug'
+      fullPath: '/lists/$slug'
+      preLoaderRoute: typeof ListsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/streamer/$username': {
       id: '/streamer/$username'
       path: '/streamer/$username'
       fullPath: '/streamer/$username'
       preLoaderRoute: typeof StreamerUsernameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/twitch-username-checker': {
+      id: '/tools/twitch-username-checker'
+      path: '/tools/twitch-username-checker'
+      fullPath: '/tools/twitch-username-checker'
+      preLoaderRoute: typeof ToolsTwitchUsernameCheckerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/auth/$': {
@@ -447,6 +568,8 @@ const rootRouteChildren: RootRouteChildren = {
   CopyrightRoute: CopyrightRoute,
   DiscoverRoute: DiscoverRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
+  MultikickRoute: MultikickRoute,
+  MultitwitchRoute: MultitwitchRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
@@ -454,11 +577,15 @@ const rootRouteChildren: RootRouteChildren = {
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
   TermsRoute: TermsRoute,
+  TwitchMultiviewRoute: TwitchMultiviewRoute,
   UniversityRoute: UniversityRoute,
   BlogSlugRoute: BlogSlugRoute,
   CategoryCategoryIdRoute: CategoryCategoryIdRoute,
+  ListsSlugRoute: ListsSlugRoute,
   StreamerUsernameRoute: StreamerUsernameRoute,
+  ToolsTwitchUsernameCheckerRoute: ToolsTwitchUsernameCheckerRoute,
   BlogIndexRoute: BlogIndexRoute,
+  ListsIndexRoute: ListsIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

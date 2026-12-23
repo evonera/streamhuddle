@@ -6,6 +6,7 @@ import LiveCreators from './live-creators';
 import { PricingTableOne } from '@/components/billingsdk/pricing-table-one';
 import { plans } from '@/lib/billingsdk-config';
 import Container from './container';
+import { FeaturedLists } from '@/components/related-lists-strip';
 import { useNavigate } from '@tanstack/react-router';
 
 export default function Landing01Demo() {
@@ -15,6 +16,9 @@ export default function Landing01Demo() {
             <Navbar />
             <Hero />
             <LiveCreators />
+            <Container className="py-16">
+                <FeaturedLists />
+            </Container>
             <Features />
             <section className="py-24 md:py-32" id="pricing">
                 <Container>

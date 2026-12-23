@@ -5,6 +5,8 @@ import GithubIcon from "@hugeicons/core-free-icons/GithubIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
 import { cn } from '@/lib/utils';
+import { toolLinks } from "@/lib/tool-pages"
+import { vodclipUrl } from '@/lib/vodclip';
 import LogoIcon from '@/assets/logo-icon';
 import { TextHoverEffect } from "@/components/ui/text-hover-effect";
 
@@ -95,12 +97,19 @@ export default function Footer() {
                     </div>
 
                     {/* Right Side: Links (span 7) */}
-                    <div className="grid grid-cols-2 gap-8 md:grid-cols-4 lg:col-span-7 lg:pl-8">
+                    <div className="grid grid-cols-2 gap-8 md:grid-cols-3 lg:col-span-7 lg:pl-8">
                         <FooterLinkColumn title="PRODUCT">
                             <FooterLink href="/roster">Roster</FooterLink>
+                            <FooterLink href="/lists">Streamer lists</FooterLink>
                             <FooterLink href="/discover">Discover</FooterLink>
                             <FooterLink href="/blog">Blog</FooterLink>
                             <FooterLink href="/pricing">Pro</FooterLink>
+                        </FooterLinkColumn>
+
+                        <FooterLinkColumn title="FREE TOOLS">
+                            {toolLinks.map((tool) => (
+                                <FooterLink key={tool.path} href={tool.path}>{tool.label}</FooterLink>
+                            ))}
                         </FooterLinkColumn>
 
                         <FooterLinkColumn title="Source">
@@ -113,6 +122,13 @@ export default function Footer() {
                             <FooterLink href="/terms">Terms</FooterLink>
                             <FooterLink href="/privacy">Privacy</FooterLink>
                             <FooterLink href="/copyright">Copyright</FooterLink>
+                        </FooterLinkColumn>
+
+                        <FooterLinkColumn title="CLIPPING">
+                            <FooterLink href={vodclipUrl("/", "footer")}>VodClip</FooterLink>
+                            <FooterLink href={vodclipUrl("/twitch-clipper", "footer")}>Twitch clipper</FooterLink>
+                            <FooterLink href={vodclipUrl("/kick-clipper", "footer")}>Kick clipper</FooterLink>
+                            <FooterLink href={vodclipUrl("/extension", "footer")}>Browser extension</FooterLink>
                         </FooterLinkColumn>
                     </div>
 

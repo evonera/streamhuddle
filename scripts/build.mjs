@@ -7,6 +7,12 @@ try {
   // 1. Run Vite build
   execSync("npx vite build", { stdio: "inherit" });
 
+  // The prerender crawler adds every link it finds to the sitemap. Live or
+  // query-string pages in there mean a page needs `crawlLinks: false`.
+  const sitemap = fs.readFileSync(path.resolve("dist/client/sitemap.xml"), "utf-8");
+  const leaked = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]).filter((loc) => /[?#]|\/streamer\//.test(loc));
+  if (leaked.length > 0) throw new Error(`sitemap.xml lists pages that must not be indexed: ${leaked.slice(0, 5).join(", ")}`);
+
   // 2. Prepare Cloudflare Pages output directory structure
   console.log("📦 Structuring output for Cloudflare Pages...");
   const distDir = path.resolve("dist");

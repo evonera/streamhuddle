@@ -2,7 +2,7 @@
   "name": "streamhuddle",
   "version": "0.1.0",
   "private": true,
-  "description": "A collaborative Twitch stream layout and clip queue app.",
+  "description": "A collaborative multi-stream viewer for Twitch, Kick, and YouTube.",
   "keywords": [
     "authentication",
     "base-ui",
@@ -98,7 +98,6 @@
     "react-dom": "^19.2.7",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.6.0",
-    "tmi.js": "^1.8.5",
     "web-vitals": "^5.3.0",
     "zod": "^4.6.7"
   },
@@ -117,7 +116,6 @@
     "@types/node": "^26.1.0",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
-    "@types/tmi.js": "^1.8.6",
     "@vitejs/plugin-react": "^6.0.3",
     "concurrently": "^10.0.3",
     "convex-test": "^0.0.54",

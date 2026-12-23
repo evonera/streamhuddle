@@ -6,6 +6,7 @@ import ArrowLeft01Icon from '@hugeicons/core-free-icons/ArrowLeft01Icon'
 import { Link } from '@tanstack/react-router'
 import Navbar from '@/components/home/navbar'
 import Footer from '@/components/home/footer'
+import { FeaturedLists } from '@/components/related-lists-strip'
 import { seo } from '@/lib/seo'
 import { SITE_NAME, SITE_URL } from '@/lib/site'
 
@@ -115,6 +116,7 @@ function BlogPostComponent() {
             </article>
           </CardContent>
         </Card>
+        <FeaturedLists className="mt-14" />
       </div>
       <Footer />
     </div>

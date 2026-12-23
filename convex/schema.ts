@@ -1,6 +1,8 @@
 import { defineSchema, defineTable } from "convex/server"
 import { v } from "convex/values"
 import { streamerDataValidator } from "./streamerData"
+import { listStreamValidator } from "./streamLists"
+import { curatedAvatarEntry, curatedLiveEntry } from "./validators"
 
 // Rate limiting uses @convex-dev/rate-limiter component which manages its own tables.
 // Better Auth handles identity tables (user, session, account, verification) via @convex-dev/better-auth.
@@ -159,23 +161,28 @@ export default defineSchema({
     })),
   }),
 
+  // 4c. Editorial list state (convex/curated.ts). Two singleton docs, bounded by
+  // the channels in convex/curatedLists.ts. Split because live status changes
+  // every few minutes and avatars once a day.
+  curatedLive: defineTable({ live: v.array(curatedLiveEntry) }),
+  curatedAvatars: defineTable({ avatars: v.array(curatedAvatarEntry) }),
+
   // 5. Custom Layouts: User saved rosters (e.g. "Night Stream")
   layouts: defineTable({
     authId: v.string(), // Links to Better Auth user authId
     name: v.string(), // e.g. "Night Stream"
     views: v.optional(v.number()), // 👈 Track popularity, optional for old layouts
+    // Only `true` appears on Discover. Missing (older lists) means link-only.
+    isPublic: v.optional(v.boolean()),
     authorName: v.optional(v.string()), // 👈 Denormalized for Discover page
     previewStreams: v.optional(v.array(v.object({
       username: v.string(),
       type: v.string(),
     }))), // 👈 Denormalized snapshot for Discover page
-    streams: v.array(v.object({
-      creatorId: v.id("creators"),
-      type: v.optional(v.union(v.literal("stream"), v.literal("chat"))) // 👈 Optional fallback
-    }))
+    streams: v.array(listStreamValidator)
   })
     .index("by_user", ["authId"])
-    .index("by_views", ["views"]),
+    .index("by_isPublic_and_views", ["isPublic", "views"]),
 
   // 6. Twitch Tokens: Cached OAuth tokens (App Access Tokens)
   twitchTokens: defineTable({
@@ -183,7 +190,9 @@ export default defineSchema({
     expiresAt: v.number(), // timestamp ms
   }),
 
-  // 7. Clip Queue: Viewer-submitted clips for streamer pages
+  // 7. Clip Queue: DEPRECATED, the feature was removed and nothing writes here.
+  // Kept so existing rows still validate and account deletion can clear them;
+  // safe to clear and drop later.
   clipQueue: defineTable({
     creatorId: v.id("creators"),
     submitterId: v.optional(v.id("users")),
@@ -200,13 +209,11 @@ export default defineSchema({
     upvotes: v.number(),
     createdAt: v.number(),
   })
-    // Upvotes patch this table constantly, so keep only indexes that are read.
-    // by_creator_status_upvotes also serves (creatorId, status) lookups.
     .index("by_submitter", ["submitterId"])
     .index("by_creator_status_upvotes", ["creatorId", "status", "upvotes"])
     .index("by_creator_url_status", ["creatorId", "clipUrl", "status"]),
 
-  // 8. Clip Queue Votes: One vote per user per queue item
+  // 8. Clip Queue Votes: DEPRECATED together with clipQueue.
   clipQueueVotes: defineTable({
     queueItemId: v.id("clipQueue"),
     userId: v.id("users"),

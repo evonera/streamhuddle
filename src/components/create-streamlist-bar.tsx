@@ -8,6 +8,7 @@ import Tv01Icon from "@hugeicons/core-free-icons/Tv01Icon"
 import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon"
 import { toast } from "sonner"
 import { useNavigate } from "@tanstack/react-router"
+import { errorMessage } from "@/lib/convex-error"
 import { serializeStreamsParam, MAX_GRID_STREAMS } from "@/lib/streams-param"
 
 export default function CreateStreamlistBar() {
@@ -67,12 +68,12 @@ export default function CreateStreamlistBar() {
     
     try {
       setIsSaving(true)
-      const creatorIds = selected.map(s => ({ id: s._id, type: "stream" as const }))
-      const { layoutId } = await saveLayout({ name: listName, creatorIds })
-      toast.success("StreamList saved successfully!")
+      const streams = selected.map(s => ({ creatorId: s._id, type: "stream" as const }))
+      const { layoutId } = await saveLayout({ name: listName, streams })
+      toast.success("StreamList saved", { description: "Only people with the link can open it. Publish it from your profile." })
       void navigate({ to: "/roster", search: { list: layoutId } })
-    } catch (e: any) {
-      toast.error(e.message || "Failed to save StreamList")
+    } catch (error) {
+      toast.error(errorMessage(error, "Couldn't save your StreamList. Try again."))
     } finally {
       setIsSaving(false)
     }
@@ -190,6 +191,7 @@ export default function CreateStreamlistBar() {
               type="text"
               placeholder="List Name"
               aria-label="StreamList name"
+              maxLength={30}
               value={listName}
               onChange={e => setListName(e.target.value)}
               className="w-full md:w-36 h-12 px-4 bg-zinc-900/50 border border-white/5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all placeholder:text-zinc-600 shadow-inner text-white"

@@ -179,7 +179,7 @@ export function ThemingComponent() {
 
 // Free Forever visual - animated checkmarks
 export function OpenSourceComponent() {
-    const items = ['No subscription', 'No paywalls', 'No limits', 'Open Source'];
+    const items = ['No subscription', 'No sign-in to watch', 'Optional Pro', 'Open Source'];
     return (
         <VisualWrapper>
             <div className="relative mr-8 flex h-[360px] w-[200px] flex-col justify-center gap-3">
